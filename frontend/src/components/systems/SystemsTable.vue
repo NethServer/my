@@ -84,6 +84,7 @@ import ParentCompanyLink from '@/components/organizations/ParentCompanyLink.vue'
 import SystemLogoAndLink from './SystemLogoAndLink.vue'
 import SystemFavoriteToggle from './SystemFavoriteToggle.vue'
 import NotesIcon from '@/components/common/NotesIcon.vue'
+import SupportSessionPopover from './SupportSessionPopover.vue'
 
 const { isShownCreateSystemDrawer = false } = defineProps<{
   isShownCreateSystemDrawer: boolean
@@ -616,6 +617,7 @@ function onCloseSecretRegeneratedModal() {
                   :system-name="item.name"
                   :system-type="item.type"
                 />
+                <SupportSessionPopover v-if="item.support_session_id" :system-id="item.id" />
                 <NotesIcon v-if="item.notes?.trim()" :notes="item.notes" />
                 <!-- a deleted system cannot be starred: its row has no actions but restore -->
                 <SystemFavoriteToggle
