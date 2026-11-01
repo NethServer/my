@@ -444,6 +444,10 @@ func (r *LocalSystemRepository) ListByCreatedByOrganizations(ctx context.Context
 		whereClause += " AND " + favoriteExpr
 	}
 
+	if f.SupportSession {
+		whereClause += " AND EXISTS (SELECT 1 FROM support_sessions ss WHERE ss.system_id = s.id AND ss.status IN ('pending', 'active'))"
+	}
+
 	// Build ORDER BY clause
 	orderBy := "s.created_at DESC"
 	if sortBy != "" {

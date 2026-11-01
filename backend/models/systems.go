@@ -138,6 +138,7 @@ type SystemListFilters struct {
 	ParentOrganizationIDs []string // "Managed by": owning organization within these subtrees
 	Statuses              []string // unified status, including suspended/no_inventory
 	Addons                []string // catalog ids of add-ons the system must hold
+	SupportSession        bool     // only systems with a live (pending or active) support session
 
 	// FavoritesOf is the Logto ID of the caller: it fills IsFavorite and
 	// enables the favorite sort. Empty leaves every system unstarred.
