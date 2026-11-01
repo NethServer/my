@@ -187,6 +187,7 @@ export const getQueryStringParams = (
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
   favoritesOnly = false,
+  supportSessionOnly = false,
 ) => {
   const searchParams = new URLSearchParams({
     page: pageNum.toString(),
@@ -230,6 +231,11 @@ export const getQueryStringParams = (
 
   if (favoritesOnly) {
     searchParams.append('favorite', 'true')
+  }
+
+  // only the systems with a live remote support session
+  if (supportSessionOnly) {
+    searchParams.append('support_session', 'active')
   }
   return searchParams.toString()
 }
@@ -331,6 +337,7 @@ export const getSystems = (
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
   favoritesOnly = false,
+  supportSessionOnly = false,
 ) => {
   const loginStore = useLoginStore()
   const params = getQueryStringParams(
@@ -347,6 +354,7 @@ export const getSystems = (
     sortDescending,
     parentOrganizationFilter,
     favoritesOnly,
+    supportSessionOnly,
   )
 
   return axios
