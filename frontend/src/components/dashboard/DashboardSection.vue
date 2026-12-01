@@ -16,7 +16,7 @@ const headingId = useId()
 <template>
   <section :aria-labelledby="headingId">
     <!-- not NeHeading: its own text color would win over this one in the dark theme -->
-    <h4 :id="headingId" class="mb-4 text-lg font-medium text-gray-500 uppercase dark:text-gray-400">
+    <h4 :id="headingId" class="text-tertiary-neutral mb-4 text-lg font-medium uppercase">
       {{ title }}
     </h4>
     <slot></slot>

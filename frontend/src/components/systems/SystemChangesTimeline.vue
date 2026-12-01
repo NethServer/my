@@ -656,7 +656,7 @@ const localizedDateRange = computed(() => {
                       </NeTooltip>
                       <!-- Category -->
                       <span
-                        class="min-w-20 shrink-0 text-sm font-medium text-gray-900 uppercase dark:text-gray-50"
+                        class="min-w-20 shrink-0 text-sm font-medium text-gray-900 dark:text-gray-50"
                       >
                         {{ getCategoryLabel(diff.category) }}
                       </span>
