@@ -85,7 +85,7 @@ const goToAddons = () => {
     <div class="mb-4 flex h-10 items-center gap-4">
       <FontAwesomeIcon :icon="faPuzzlePiece" class="size-5 shrink-0" aria-hidden="true" />
       <NeHeading tag="h6">
-        {{ $t('system_detail.addons').toUpperCase() }}
+        {{ $t('system_detail.addons') }}
       </NeHeading>
     </div>
     <!-- errors -->

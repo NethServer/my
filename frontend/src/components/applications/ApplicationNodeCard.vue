@@ -79,7 +79,7 @@ const isLoading = computed(
       <div class="mb-4 flex items-center gap-2">
         <FontAwesomeIcon :icon="faMicrochip" class="size-5" aria-hidden="true" />
         <NeHeading tag="h6">
-          {{ $t('application_detail.installation_node').toUpperCase() }}
+          {{ $t('application_detail.installation_node') }}
         </NeHeading>
       </div>
       <!-- get latest inventory error notification -->

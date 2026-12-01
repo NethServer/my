@@ -25,7 +25,6 @@ const {
   icon = undefined,
   loading = false,
   skeletonLines = 2,
-  uppercaseTitle = true,
   colorClasses = undefined,
   to = undefined,
   href = undefined,
@@ -36,7 +35,6 @@ const {
   icon?: IconDefinition
   loading?: boolean
   skeletonLines?: number
-  uppercaseTitle?: boolean
   colorClasses?: string
   to?: RouteLocationRaw
   href?: string
@@ -135,7 +133,7 @@ const formattedCounter = computed(() => {
             ]"
           >
             <NeHeading tag="h6" class="inline text-inherit">
-              {{ uppercaseTitle ? title.toUpperCase() : title }}
+              {{ title }}
             </NeHeading>
             <span v-if="href != null" class="sr-only">
               {{ $t('common.opens_in_new_window') }}

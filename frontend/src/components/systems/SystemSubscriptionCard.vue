@@ -74,7 +74,7 @@ function onCloseSecretRegeneratedModal() {
       <div class="flex items-center gap-4">
         <FontAwesomeIcon :icon="faAward" class="size-5 shrink-0" aria-hidden="true" />
         <NeHeading tag="h6">
-          {{ $t('system_detail.subscription').toUpperCase() }}
+          {{ $t('system_detail.subscription') }}
         </NeHeading>
       </div>
       <!-- kebab menu -->

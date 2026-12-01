@@ -20,7 +20,7 @@ const { hardware } = defineProps<{
     <div class="mb-4 flex items-center gap-4">
       <FontAwesomeIcon :icon="faMicrochip" class="size-5 shrink-0" aria-hidden="true" />
       <NeHeading tag="h6">
-        {{ $t('system_detail.cpu_and_bios').toUpperCase() }}
+        {{ $t('system_detail.cpu_and_bios') }}
       </NeHeading>
     </div>
     <div class="divide-y divide-gray-200 dark:divide-gray-700">

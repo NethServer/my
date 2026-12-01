@@ -3,7 +3,7 @@
   SPDX-License-Identifier: GPL-3.0-or-later
 
   A panel of the add-on report. NeCard's own title renders dark and prominent;
-  the report's headings are the muted, uppercase kind CounterCard uses, so its
+  the report's headings are the muted kind CounterCard uses, so its
   wide panels and the four counters above them read as one board rather than
   two designs.
 -->
@@ -21,7 +21,7 @@ const { title, loading = false } = defineProps<{
   <NeCard>
     <template #title>
       <div class="text-tertiary-neutral dark:text-tertiary-neutral">
-        <NeHeading tag="h6" class="text-inherit">{{ title.toUpperCase() }}</NeHeading>
+        <NeHeading tag="h6" class="text-inherit">{{ title }}</NeHeading>
       </div>
     </template>
     <NeSkeleton v-if="loading" :lines="8" class="mt-4 w-full" />
