@@ -57,7 +57,8 @@
     "eg_value": "e.g. {value}",
     "data_updated_every_seconds": "Data updated every {seconds} seconds",
     "update_available": "Update available",
-    "network_error": "Network error. Check your connection and reload the page."
+    "network_error": "Network error. Check your connection and reload the page.",
+    "opens_in_new_window": "Opens in a new window"
   },
   "shell": {
     "open_sidebar": "Open sidebar",
@@ -97,7 +98,21 @@
     "title": "Dashboard",
     "hello_user": "Hi {user}",
     "portals_not_available": "Portals not available",
-    "portals_not_available_impersonating_description": "Portals are not available while impersonating another user: they would open with your own account."
+    "portals_not_available_impersonating_description": "Portals are not available while impersonating another user: they would open with your own account.",
+    "overview": "Overview",
+    "licenses": "Licenses",
+    "portals": "Portals"
+  },
+  "licenses": {
+    "product_licenses": "{product} licenses",
+    "product_legacy": "{product} legacy",
+    "go_to_product_systems": "Go to {product} systems",
+    "go_to_product_applications": "Go to {product} applications",
+    "nethvoice_tooltip": "One license for each NethVoice application configured with a user domain.",
+    "nethsecurity_tooltip": "One license for each NethSecurity system.",
+    "nethservice_tooltip": "One license for each user domain configured on WebTop, Mail, Roundcube Webmail, Nextcloud or Samba file server.",
+    "product_legacy_licenses": "{product} legacy licenses",
+    "legacy_tooltip": "Licenses of the systems still on legacy My Nethesis. You can access information about these systems at {url}."
   },
   "distributors": {
     "title": "Distributors",

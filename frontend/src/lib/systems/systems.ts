@@ -2,6 +2,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 
 import axios from 'axios'
+import type { ProductCounts } from '@/lib/licenses'
 import { API_URL } from '../config'
 import { useLoginStore } from '@/stores/login'
 import * as v from 'valibot'
@@ -157,6 +158,8 @@ interface SystemsTotalResponse {
     inactive: number
     unknown: number
     legacy: number
+    legacy_products: ProductCounts
+    products: ProductCounts
   }
 }
 

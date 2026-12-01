@@ -13,7 +13,8 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { abbreviateNumber } from '@/lib/common'
 
 // The counter number carries the interactivity, not the card: `to` renders it
-// as a RouterLink, and a `@counter-click` listener renders it as a button.
+// as a RouterLink, `href` as a link to another site, opened in a new window,
+// and a `@counter-click` listener renders it as a button.
 // inheritAttrs is off so that listener lands on the number, while layout attrs
 // (class, etc.) are forwarded to NeCard via containerAttrs.
 defineOptions({ inheritAttrs: false })
@@ -27,6 +28,7 @@ const {
   uppercaseTitle = true,
   colorClasses = undefined,
   to = undefined,
+  href = undefined,
   abbreviateCounter = true,
 } = defineProps<{
   title: string
@@ -37,13 +39,14 @@ const {
   uppercaseTitle?: boolean
   colorClasses?: string
   to?: RouteLocationRaw
+  href?: string
   abbreviateCounter?: boolean
 }>()
 
 const attrs = useAttrs()
 
 const isClickable = computed(() => typeof attrs.onCounterClick === 'function')
-const isInteractive = computed(() => to != null || isClickable.value)
+const isInteractive = computed(() => to != null || href != null || isClickable.value)
 
 const containerAttrs = computed(() => {
   const rest: Record<string, unknown> = { ...attrs }
@@ -51,11 +54,23 @@ const containerAttrs = computed(() => {
   return rest
 })
 
-const counterTag = computed(() => (to != null ? RouterLink : isClickable.value ? 'button' : 'div'))
+const { t, locale } = useI18n()
+
+const externalLinkAttrs = computed(() => ({ href, target: '_blank', rel: 'noopener noreferrer' }))
+
+const counterTag = computed(() =>
+  to != null ? RouterLink : href != null ? 'a' : isClickable.value ? 'button' : 'div',
+)
 
 const counterAttrs = computed(() => {
   if (to != null) {
     return { to, 'aria-label': title }
+  }
+  if (href != null) {
+    return {
+      ...externalLinkAttrs.value,
+      'aria-label': `${title}, ${t('common.opens_in_new_window')}`,
+    }
   }
   if (isClickable.value) {
     return { type: 'button', 'aria-label': title, onClick: attrs.onCounterClick }
@@ -65,11 +80,16 @@ const counterAttrs = computed(() => {
 
 // The title mirrors the counter's interactivity: a RouterLink when `to` is set,
 // a button when `@counter-click` is listened to, a plain heading otherwise.
-const titleTag = computed(() => (to != null ? RouterLink : isClickable.value ? 'button' : 'div'))
+const titleTag = computed(() =>
+  to != null ? RouterLink : href != null ? 'a' : isClickable.value ? 'button' : 'div',
+)
 
 const titleAttrs = computed(() => {
   if (to != null) {
     return { to }
+  }
+  if (href != null) {
+    return externalLinkAttrs.value
   }
   if (isClickable.value) {
     return { type: 'button', onClick: attrs.onCounterClick }
@@ -78,8 +98,6 @@ const titleAttrs = computed(() => {
 })
 
 const ABBREVIATION_THRESHOLD = 10_000
-
-const { locale } = useI18n()
 
 const abbreviatedCounter = computed(() => {
   if (abbreviateCounter) {
@@ -119,6 +137,9 @@ const formattedCounter = computed(() => {
             <NeHeading tag="h6" class="inline text-inherit">
               {{ uppercaseTitle ? title.toUpperCase() : title }}
             </NeHeading>
+            <span v-if="href != null" class="sr-only">
+              {{ $t('common.opens_in_new_window') }}
+            </span>
           </component>
           <NeTooltip
             v-if="$slots['title-tooltip']"

@@ -13,6 +13,8 @@ import DistributorInfoCard from '@/components/distributors/DistributorInfoCard.v
 import OrganizationContactsCard from '@/components/organizations/OrganizationContactsCard.vue'
 import LegacySystemsCard from '@/components/systems/LegacySystemsCard.vue'
 import CounterCard from '@/components/common/CounterCard.vue'
+import ProductLicenseCards from '@/components/licenses/ProductLicenseCards.vue'
+import { hasLicenses, type LicensesScope } from '@/lib/licenses'
 import { useDistributorStats } from '@/queries/organizations/distributorStats'
 import { faGridOne } from '@nethesis/nethesis-solid-svg-icons'
 import { canReadDistributors } from '@/lib/permissions'
@@ -66,6 +68,19 @@ const hierarchyApplicationsRoute = computed(() => {
       parent_organization_id: distributorDetail.value.data.logto_id,
       parent_organization_name: distributorDetail.value.data.name,
     },
+  }
+})
+
+// the licenses of the whole subtree, as the counters above them
+const licensesScope = computed((): LicensesScope | undefined => {
+  if (!distributorDetail.value.data) {
+    return undefined
+  }
+
+  return {
+    organizationId: distributorDetail.value.data.logto_id,
+    organizationName: distributorDetail.value.data.name,
+    hierarchy: true,
   }
 })
 </script>
@@ -134,6 +149,23 @@ const hierarchyApplicationsRoute = computed(() => {
         :icon="faCity"
         :loading="distributorStats.status === 'pending'"
         :to="resellersRoute"
+      />
+    </div>
+    <!-- licenses: mounted once loaded, so that no card appears and then leaves -->
+    <div
+      v-if="
+        distributorStats.status === 'success' &&
+        hasLicenses(
+          distributorStats.data.products_hierarchy,
+          distributorStats.data.legacy_products_hierarchy,
+        )
+      "
+      class="3xl:grid-cols-4 mt-6 grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2"
+    >
+      <ProductLicenseCards
+        :products="distributorStats.data.products_hierarchy"
+        :legacy-products="distributorStats.data.legacy_products_hierarchy"
+        :scope="licensesScope"
       />
     </div>
   </div>

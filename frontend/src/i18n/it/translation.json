@@ -57,7 +57,8 @@
     "eg_value": "Es. {value}",
     "data_updated_every_seconds": "Dati aggiornati ogni {seconds} secondi",
     "update_available": "Aggiornamento disponibile",
-    "network_error": "Errore di rete. Controlla la connessione e ricarica la pagina."
+    "network_error": "Errore di rete. Controlla la connessione e ricarica la pagina.",
+    "opens_in_new_window": "Si apre in una nuova finestra"
   },
   "shell": {
     "open_sidebar": "Apri barra laterale",
@@ -97,7 +98,21 @@
     "title": "Dashboard",
     "hello_user": "Ciao {user}",
     "portals_not_available": "Portali non disponibili",
-    "portals_not_available_impersonating_description": "I portali non sono disponibili durante l'impersonificazione di un altro utente: si aprirebbero con il tuo account."
+    "portals_not_available_impersonating_description": "I portali non sono disponibili durante l'impersonificazione di un altro utente: si aprirebbero con il tuo account.",
+    "overview": "Panoramica",
+    "licenses": "Licenze",
+    "portals": "Portali"
+  },
+  "licenses": {
+    "product_licenses": "Licenze {product}",
+    "product_legacy": "{product} legacy",
+    "go_to_product_systems": "Vai ai sistemi {product}",
+    "go_to_product_applications": "Vai alle applicazioni {product}",
+    "nethvoice_tooltip": "Una licenza per ogni applicazione NethVoice configurata con un dominio utenti.",
+    "nethsecurity_tooltip": "Una licenza per ogni sistema NethSecurity.",
+    "nethservice_tooltip": "Una licenza per ogni dominio utenti configurato su WebTop, Mail, Roundcube Webmail, Nextcloud o file server Samba.",
+    "product_legacy_licenses": "Licenze {product} legacy",
+    "legacy_tooltip": "Licenze dei sistemi ancora su My Nethesis legacy. Puoi accedere alle informazioni su questi sistemi all'indirizzo {url}."
   },
   "distributors": {
     "title": "Distributori",
