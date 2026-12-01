@@ -71,7 +71,7 @@ func legacyProductsCount(orgSet, suffix string) string {
 // from a sync that stopped running. It is the zero time when no rows matched.
 type LegacySystemsSum struct {
 	Total        int
-	Products     models.LegacyProducts
+	Products     models.ProductCounts
 	OldestUpdate time.Time
 }
 

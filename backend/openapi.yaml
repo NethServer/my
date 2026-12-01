@@ -2009,6 +2009,27 @@ components:
             nethvoice:
               type: integer
               example: 96
+        products:
+          type: object
+          description: |
+            Licenses of the systems and applications managed here: `nethsecurity` is the
+            number of systems of type nsec; `nethvoice` the nethvoice instances bound to a
+            user domain; `nethservice` the user domains with at least one of webtop, mail,
+            roundcubemail, nextcloud or samba (file server) bound to them, each domain
+            counted once per cluster however many applications use it. An application counts for the organization it
+            is assigned to, or for the organization of its system while unassigned.
+            Same scope as the other fields of this object: the caller's organization and
+            its whole hierarchy.
+          properties:
+            nethservice:
+              type: integer
+              example: 40
+            nethsecurity:
+              type: integer
+              example: 152
+            nethvoice:
+              type: integer
+              example: 76
 
     UserTotals:
       type: object
@@ -2095,6 +2116,42 @@ components:
             nethvoice:
               type: integer
               example: 96
+        products:
+          type: object
+          description: |
+            Licenses of the systems and applications managed here: `nethsecurity` is the
+            number of systems of type nsec; `nethvoice` the nethvoice instances bound to a
+            user domain; `nethservice` the user domains with at least one of webtop, mail,
+            roundcubemail, nextcloud or samba (file server) bound to them, each domain
+            counted once per cluster however many applications use it. An application counts for the organization it
+            is assigned to, or for the organization of its system while unassigned.
+            Only the distributor organization itself.
+          properties:
+            nethservice:
+              type: integer
+              example: 3
+            nethsecurity:
+              type: integer
+              example: 12
+            nethvoice:
+              type: integer
+              example: 5
+        products_hierarchy:
+          type: object
+          description: |
+            Same as `products` for the whole distributor hierarchy (distributor + resellers +
+            customers). A user domain shared by applications of several organizations is
+            counted once, so this can be lower than the sum of the children.
+          properties:
+            nethservice:
+              type: integer
+              example: 668
+            nethsecurity:
+              type: integer
+              example: 10283
+            nethvoice:
+              type: integer
+              example: 2767
         resellers_count:
           type: integer
           description: Number of resellers created by this distributor
@@ -2192,6 +2249,42 @@ components:
             nethvoice:
               type: integer
               example: 96
+        products:
+          type: object
+          description: |
+            Licenses of the systems and applications managed here: `nethsecurity` is the
+            number of systems of type nsec; `nethvoice` the nethvoice instances bound to a
+            user domain; `nethservice` the user domains with at least one of webtop, mail,
+            roundcubemail, nextcloud or samba (file server) bound to them, each domain
+            counted once per cluster however many applications use it. An application counts for the organization it
+            is assigned to, or for the organization of its system while unassigned.
+            Only the reseller organization itself.
+          properties:
+            nethservice:
+              type: integer
+              example: 2
+            nethsecurity:
+              type: integer
+              example: 9
+            nethvoice:
+              type: integer
+              example: 4
+        products_hierarchy:
+          type: object
+          description: |
+            Same as `products` for the whole reseller hierarchy (reseller + customers). A user
+            domain shared by applications of several organizations is counted once, so this
+            can be lower than the sum of the children.
+          properties:
+            nethservice:
+              type: integer
+              example: 40
+            nethsecurity:
+              type: integer
+              example: 152
+            nethvoice:
+              type: integer
+              example: 76
         customers_count:
           type: integer
           description: Number of customers created by this reseller
@@ -2245,6 +2338,25 @@ components:
           type: integer
           description: Certified applications with no organization, hosted on systems of this customer
           example: 8
+        products:
+          type: object
+          description: |
+            Licenses of the systems and applications managed here: `nethsecurity` is the
+            number of systems of type nsec; `nethvoice` the nethvoice instances bound to a
+            user domain; `nethservice` the user domains with at least one of webtop, mail,
+            roundcubemail, nextcloud or samba (file server) bound to them, each domain
+            counted once per cluster however many applications use it. An application counts for the organization it
+            is assigned to, or for the organization of its system while unassigned.
+          properties:
+            nethservice:
+              type: integer
+              example: 1
+            nethsecurity:
+              type: integer
+              example: 2
+            nethvoice:
+              type: integer
+              example: 1
 
     TrendResponse:
       type: object

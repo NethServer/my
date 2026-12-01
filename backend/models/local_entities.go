@@ -449,12 +449,15 @@ type SystemTotals struct {
 	Legacy          int `json:"legacy"`
 	TotalWithLegacy int `json:"total_with_legacy"`
 	// Product breakdown of Legacy; a system running two products counts in both.
-	LegacyProducts LegacyProducts `json:"legacy_products"`
+	LegacyProducts ProductCounts `json:"legacy_products"`
+	// Licenses of the systems and applications managed here, same scope.
+	Products ProductCounts `json:"products"`
 }
 
-// LegacyProducts counts the legacy systems running each product, the same
-// figures the old my shows as "Installed products".
-type LegacyProducts struct {
+// ProductCounts holds one count per product. For the systems managed here they
+// are licenses (see entities/local_products.go); for the legacy ones, the
+// "Installed products" figures of the old my.
+type ProductCounts struct {
 	NethService  int `json:"nethservice"`
 	NethSecurity int `json:"nethsecurity"`
 	NethVoice    int `json:"nethvoice"`
@@ -505,12 +508,15 @@ type DistributorStats struct {
 	LegacySystemsCount          int `json:"legacy_systems_count"`
 	LegacySystemsHierarchyCount int `json:"legacy_systems_hierarchy_count"`
 	// Product breakdown of the two legacy counts above.
-	LegacyProducts             LegacyProducts `json:"legacy_products"`
-	LegacyProductsHierarchy    LegacyProducts `json:"legacy_products_hierarchy"`
-	ResellersCount             int            `json:"resellers_count"`
-	CustomersCount             int            `json:"customers_count"`
-	ApplicationsCount          int            `json:"applications_count"`           // direct applications
-	ApplicationsHierarchyCount int            `json:"applications_hierarchy_count"` // applications in hierarchy
+	LegacyProducts          ProductCounts `json:"legacy_products"`
+	LegacyProductsHierarchy ProductCounts `json:"legacy_products_hierarchy"`
+	// Licenses of the systems and applications managed here.
+	Products                   ProductCounts `json:"products"`
+	ProductsHierarchy          ProductCounts `json:"products_hierarchy"`
+	ResellersCount             int           `json:"resellers_count"`
+	CustomersCount             int           `json:"customers_count"`
+	ApplicationsCount          int           `json:"applications_count"`           // direct applications
+	ApplicationsHierarchyCount int           `json:"applications_hierarchy_count"` // applications in hierarchy
 	// Assigned / unassigned split of the two counts above
 	ApplicationsAssignedCount            int `json:"applications_assigned_count"`
 	ApplicationsUnassignedCount          int `json:"applications_unassigned_count"`
@@ -534,11 +540,14 @@ type ResellerStats struct {
 	LegacySystemsCount          int `json:"legacy_systems_count"`
 	LegacySystemsHierarchyCount int `json:"legacy_systems_hierarchy_count"`
 	// Product breakdown of the two legacy counts above.
-	LegacyProducts             LegacyProducts `json:"legacy_products"`
-	LegacyProductsHierarchy    LegacyProducts `json:"legacy_products_hierarchy"`
-	CustomersCount             int            `json:"customers_count"`
-	ApplicationsCount          int            `json:"applications_count"`           // direct applications
-	ApplicationsHierarchyCount int            `json:"applications_hierarchy_count"` // applications in hierarchy
+	LegacyProducts          ProductCounts `json:"legacy_products"`
+	LegacyProductsHierarchy ProductCounts `json:"legacy_products_hierarchy"`
+	// Licenses of the systems and applications managed here.
+	Products                   ProductCounts `json:"products"`
+	ProductsHierarchy          ProductCounts `json:"products_hierarchy"`
+	CustomersCount             int           `json:"customers_count"`
+	ApplicationsCount          int           `json:"applications_count"`           // direct applications
+	ApplicationsHierarchyCount int           `json:"applications_hierarchy_count"` // applications in hierarchy
 	// Assigned / unassigned split of the two counts above
 	ApplicationsAssignedCount            int `json:"applications_assigned_count"`
 	ApplicationsUnassignedCount          int `json:"applications_unassigned_count"`
@@ -554,6 +563,8 @@ type CustomerStats struct {
 	// Assigned / unassigned split of applications_count
 	ApplicationsAssignedCount   int `json:"applications_assigned_count"`
 	ApplicationsUnassignedCount int `json:"applications_unassigned_count"`
+	// Licenses of the systems and applications of this organization.
+	Products ProductCounts `json:"products"`
 }
 
 // Create requests

@@ -60,6 +60,8 @@ func GetSystemsTotals(c *gin.Context) {
 		"unknown":           totals.Unknown,
 		"legacy":            totals.Legacy,
 		"total_with_legacy": totals.TotalWithLegacy,
+		"legacy_products":   totals.LegacyProducts,
+		"products":          totals.Products,
 	}
 
 	logger.Info().

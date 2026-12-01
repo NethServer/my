@@ -55,7 +55,7 @@ func TestLegacySumByOrgIDs_AggregatesAcrossTheScope(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, 42, sum.Total)
-	assert.Equal(t, models.LegacyProducts{NethService: 7, NethSecurity: 20, NethVoice: 9}, sum.Products)
+	assert.Equal(t, models.ProductCounts{NethService: 7, NethSecurity: 20, NethVoice: 9}, sum.Products)
 	assert.WithinDuration(t, oldest, sum.OldestUpdate, time.Second)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
