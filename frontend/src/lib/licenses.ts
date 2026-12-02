@@ -2,6 +2,9 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 
 import type { RouteLocationRaw } from 'vue-router'
+import NethsecurityLogo from '@/assets/licenses_logos/nethsecurity.svg'
+import NethserviceLogo from '@/assets/licenses_logos/nethservice.svg'
+import NethvoiceLogo from '@/assets/licenses_logos/nethvoice.svg'
 import { canReadApplications, canReadSystems } from '@/lib/permissions'
 
 // One count per product, as the backend returns them: licenses for the systems
@@ -20,6 +23,12 @@ export const LICENSED_PRODUCT_NAMES: Record<LicensedProduct, string> = {
   nethvoice: 'NethVoice',
   nethsecurity: 'NethSecurity',
   nethservice: 'NethService',
+}
+
+export const LICENSED_PRODUCT_LOGOS: Record<LicensedProduct, string> = {
+  nethvoice: NethvoiceLogo,
+  nethsecurity: NethsecurityLogo,
+  nethservice: NethserviceLogo,
 }
 
 // The organization the counts belong to, for the links to the lists: just

@@ -83,8 +83,8 @@ const { state: thirdPartyApps } = useQuery({
       </template>
     </DashboardSection>
     <!-- licenses of the systems and applications, current and legacy -->
-    <LicensesSection v-if="loginStore.userInfo && canReadSystems()" class="mt-10" />
-    <DashboardSection :title="$t('dashboard.portals')" class="mt-10">
+    <LicensesSection v-if="loginStore.userInfo && canReadSystems()" class="mt-8" />
+    <DashboardSection :title="$t('dashboard.portals')" class="mt-8">
       <NeInlineNotification
         v-if="loginStore.isImpersonating"
         kind="info"

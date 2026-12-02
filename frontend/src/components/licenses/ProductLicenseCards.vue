@@ -4,7 +4,6 @@
 -->
 
 <script setup lang="ts">
-import { faReceipt } from '@fortawesome/free-solid-svg-icons'
 import { NeLink, NeTooltip } from '@nethesis/vue-components'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,6 +11,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import CounterCard from '@/components/common/CounterCard.vue'
 import {
   getLicensesListRoute,
+  LICENSED_PRODUCT_LOGOS,
   LICENSED_PRODUCT_NAMES,
   LICENSED_PRODUCTS,
   type LicensedProduct,
@@ -135,9 +135,12 @@ const formatCount = (count: number) => new Intl.NumberFormat(locale.value).forma
       :key="product"
       :title="t('licenses.product_licenses', { product: LICENSED_PRODUCT_NAMES[product] })"
       :counter="0"
-      :icon="faReceipt"
       loading
-    />
+    >
+      <template #icon>
+        <img :src="LICENSED_PRODUCT_LOGOS[product]" alt="" class="size-8 shrink-0 rounded-md" />
+      </template>
+    </CounterCard>
   </template>
   <template v-else>
     <CounterCard
@@ -145,10 +148,16 @@ const formatCount = (count: number) => new Intl.NumberFormat(locale.value).forma
       :key="card.product"
       :title="card.title"
       :counter="card.counter"
-      :icon="faReceipt"
       :to="card.to"
       :href="card.href"
     >
+      <template #icon>
+        <img
+          :src="LICENSED_PRODUCT_LOGOS[card.product]"
+          alt=""
+          class="size-8 shrink-0 rounded-md"
+        />
+      </template>
       <template #title-tooltip>
         <i18n-t v-if="card.onlyLegacy" keypath="licenses.legacy_tooltip" tag="span" scope="global">
           <template #url>

@@ -114,8 +114,12 @@ const formattedCounter = computed(() => {
        and a slot can push its last item to the bottom -->
   <NeCard v-bind="containerAttrs" class="flex flex-col">
     <template #title>
-      <div class="flex items-start gap-3">
-        <FontAwesomeIcon v-if="icon" :icon="icon" class="text-secondary-neutral size-5" />
+      <!-- an image in the icon slot, such as a product logo, is taller than the
+           title: centered on it, as in the application card -->
+      <div :class="['flex gap-3', $slots.icon ? 'items-center' : 'items-start']">
+        <slot name="icon">
+          <FontAwesomeIcon v-if="icon" :icon="icon" class="text-secondary-neutral size-5" />
+        </slot>
         <!--
           The title and its tooltip flow as one line of text, so the tooltip
           follows the last word even when the title wraps: as a separate flex
