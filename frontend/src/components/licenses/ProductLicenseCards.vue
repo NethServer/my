@@ -21,11 +21,12 @@ import {
 import { LEGACY_SYSTEMS_URL } from '@/lib/systems/systems'
 
 /**
- * One card per product with at least one license. A product with only current
- * or only legacy licenses shows just their counter; one with both shows the
- * total, with a row for each, and only the rows link. Current licenses link to
- * the list of what they count, legacy ones to the old my. While loading, one skeleton card per
- * product: a caller that does not want them mounts the cards once loaded.
+ * One card per product with at least one license: the title and the total, with
+ * a row for the current licenses and one for the legacy ones, each shown only
+ * when there are any. The total mixes both kinds, which no single place lists,
+ * so only the rows link: current licenses to the list of what they count, legacy
+ * ones to the old my. While loading, one skeleton card per product: a caller
+ * that does not want them mounts the cards once loaded.
  */
 const {
   products = undefined,
@@ -49,17 +50,12 @@ interface LicenseRow {
   to?: RouteLocationRaw
   // the old my, for the legacy licenses
   href?: string
-  tooltip: string
+  legacy: boolean
 }
 
 interface LicenseCard {
   product: LicensedProduct
-  title: string
   counter: number
-  onlyLegacy: boolean
-  to?: RouteLocationRaw
-  href?: string
-  // both current and legacy licenses: one row for each, under the total
   rows: LicenseRow[]
 }
 
@@ -68,60 +64,32 @@ const cards = computed((): LicenseCard[] =>
     const name = LICENSED_PRODUCT_NAMES[product]
     const current = products?.[product] ?? 0
     const legacy = legacyProducts?.[product] ?? 0
-    const to = getLicensesListRoute(product, scope)
 
     if (current === 0 && legacy === 0) {
       return []
     }
 
-    if (current === 0) {
-      return [
-        {
-          product,
-          title: t('licenses.product_legacy_licenses', { product: name }),
-          counter: legacy,
-          onlyLegacy: true,
-          href: LEGACY_SYSTEMS_URL,
-          rows: [],
-        },
-      ]
+    const rows: LicenseRow[] = []
+
+    if (current > 0) {
+      rows.push({
+        label: name,
+        count: current,
+        to: getLicensesListRoute(product, scope),
+        legacy: false,
+      })
     }
 
-    const rows: LicenseRow[] =
-      legacy === 0
-        ? []
-        : [
-            {
-              label: name,
-              count: current,
-              to,
-              tooltip: t(
-                product === 'nethsecurity'
-                  ? 'licenses.go_to_product_systems'
-                  : 'licenses.go_to_product_applications',
-                { product: name },
-              ),
-            },
-            {
-              label: t('licenses.product_legacy', { product: name }),
-              count: legacy,
-              href: LEGACY_SYSTEMS_URL,
-              tooltip: t('systems.open_legacy_my'),
-            },
-          ]
+    if (legacy > 0) {
+      rows.push({
+        label: t('licenses.product_legacy', { product: name }),
+        count: legacy,
+        href: LEGACY_SYSTEMS_URL,
+        legacy: true,
+      })
+    }
 
-    return [
-      {
-        product,
-        title: t('licenses.product_licenses', { product: name }),
-        counter: current + legacy,
-        onlyLegacy: false,
-        // the total mixes current and legacy licenses, which no single place
-        // lists: only the rows link
-        to: rows.length ? undefined : to,
-        rows,
-      },
-    ]
+    return [{ product, counter: current + legacy, rows }]
   }),
 )
 
@@ -146,10 +114,8 @@ const formatCount = (count: number) => new Intl.NumberFormat(locale.value).forma
     <CounterCard
       v-for="card in cards"
       :key="card.product"
-      :title="card.title"
+      :title="t('licenses.product_licenses', { product: LICENSED_PRODUCT_NAMES[card.product] })"
       :counter="card.counter"
-      :to="card.to"
-      :href="card.href"
     >
       <template #icon>
         <img
@@ -158,50 +124,47 @@ const formatCount = (count: number) => new Intl.NumberFormat(locale.value).forma
           class="size-8 shrink-0 rounded-md"
         />
       </template>
-      <template #title-tooltip>
-        <i18n-t v-if="card.onlyLegacy" keypath="licenses.legacy_tooltip" tag="span" scope="global">
-          <template #url>
-            <NeLink :href="LEGACY_SYSTEMS_URL" target="_blank" rel="noopener noreferrer">
-              {{ LEGACY_SYSTEMS_URL }}
-            </NeLink>
-          </template>
-        </i18n-t>
-        <template v-else>
-          {{ $t(`licenses.${card.product}_tooltip`) }}
-        </template>
-      </template>
-      <ul v-if="card.rows.length" class="divide-y divide-gray-200 dark:divide-gray-700">
+      <ul class="text-secondary-neutral divide-y divide-gray-200 dark:divide-gray-700">
         <li
           v-for="row in card.rows"
           :key="row.label"
           class="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
         >
-          <span class="min-w-0 flex-1 truncate">
-            <NeTooltip v-if="row.to || row.href" trigger-event="mouseenter focus" placement="top">
-              <template #trigger>
-                <RouterLink
-                  v-if="row.to"
-                  :to="row.to"
-                  class="cursor-pointer font-medium hover:underline"
-                >
-                  {{ row.label }}
-                </RouterLink>
-                <a
-                  v-else
-                  :href="row.href"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="cursor-pointer font-medium hover:underline"
-                >
-                  {{ row.label }}
-                  <span class="sr-only">{{ $t('common.opens_in_new_window') }}</span>
-                </a>
-              </template>
+          <!-- each row explains only what it counts: the title carries no tooltip -->
+          <span class="flex min-w-0 flex-1 items-center gap-2">
+            <RouterLink v-if="row.to" :to="row.to" class="cursor-pointer truncate hover:underline">
+              {{ row.label }}
+            </RouterLink>
+            <a
+              v-else-if="row.href"
+              :href="row.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cursor-pointer truncate hover:underline"
+            >
+              {{ row.label }}
+              <span class="sr-only">{{ $t('common.opens_in_new_window') }}</span>
+            </a>
+            <span v-else class="truncate">{{ row.label }}</span>
+            <NeTooltip trigger-event="mouseenter focus" placement="auto" class="flex shrink-0">
               <template #content>
-                {{ row.tooltip }}
+                <i18n-t
+                  v-if="row.legacy"
+                  keypath="licenses.legacy_tooltip"
+                  tag="span"
+                  scope="global"
+                >
+                  <template #url>
+                    <NeLink :href="LEGACY_SYSTEMS_URL" target="_blank" rel="noopener noreferrer">
+                      {{ LEGACY_SYSTEMS_URL }}
+                    </NeLink>
+                  </template>
+                </i18n-t>
+                <template v-else>
+                  {{ $t(`licenses.${card.product}_tooltip`) }}
+                </template>
               </template>
             </NeTooltip>
-            <span v-else class="font-medium">{{ row.label }}</span>
           </span>
           <RouterLink
             v-if="row.to"

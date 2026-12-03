@@ -106,12 +106,9 @@
   "licenses": {
     "product_licenses": "{product} licenses",
     "product_legacy": "{product} legacy",
-    "go_to_product_systems": "Go to {product} systems",
-    "go_to_product_applications": "Go to {product} applications",
     "nethvoice_tooltip": "One license for each NethVoice application configured with a user domain.",
     "nethsecurity_tooltip": "One license for each NethSecurity system.",
     "nethservice_tooltip": "One license for each user domain configured on WebTop, Mail, Roundcube Webmail, Nextcloud or Samba file server.",
-    "product_legacy_licenses": "{product} legacy licenses",
     "legacy_tooltip": "Licenses of the systems still on legacy My Nethesis. You can access information about these systems at {url}."
   },
   "distributors": {
