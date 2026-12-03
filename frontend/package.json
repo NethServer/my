@@ -40,7 +40,6 @@
     "@pinia/colada": "^1.4.7",
     "@pinia/colada-plugin-auto-refetch": "^0.2.7",
     "@tailwindcss/vite": "^4.1.10",
-    "@vuepic/vue-datepicker": "^12.1.0",
     "@vueuse/core": "^13.4.0",
     "axios": "^1.11.0",
     "libphonenumber-js": "^1.12.42",

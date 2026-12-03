@@ -14,7 +14,7 @@ import {
   type InventoryDiffSeverity,
   type InventoryDiffType,
 } from '@/lib/systems/inventoryDiffs'
-import { formatTimeNoSeconds, getDateTimeFormatPattern } from '@/lib/dateTime'
+import { formatTimeNoSeconds } from '@/lib/dateTime'
 import { computed, onWatcherCleanup, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -26,16 +26,15 @@ import {
   NeTextInput,
   type NeDropdownFilterV2Option,
   NeSpinner,
-  NeLink,
   NeEmptyState,
   type NeBadgeV2Kind,
-  getDateFnsLocale,
+  NeDateRangeFilter,
   NeTooltip,
   formatDateTimeNoSeconds,
 } from '@nethesis/vue-components'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import UpdatingSpinner from '@/components/common/UpdatingSpinner.vue'
-import { VueDatePicker } from '@vuepic/vue-datepicker'
+import { useDatePickerProps } from '@/composables/useDatePickerProps'
 import {
   faChevronDown,
   faChevronUp,
@@ -47,11 +46,10 @@ import {
   faArrowRight,
   faCodeCompare,
 } from '@fortawesome/free-solid-svg-icons'
-import { useThemeStore } from '@/stores/theme'
 import capitalize from 'lodash/capitalize'
 
 const { t, locale } = useI18n()
-const themeStore = useThemeStore()
+const { calendarProps: datePickerProps } = useDatePickerProps()
 
 // ── Timeline infinite query ──────────────────────────────────────────────────
 const {
@@ -162,8 +160,13 @@ interface DisplayGroup {
 
 const today = todayDateString()
 
-// ── Date picker ref ─────────────────────────────────────────────────────────
-const datepicker = useTemplateRef<InstanceType<typeof VueDatePicker>>('datepicker')
+// the last day that can be chosen in the date range filter, in local time
+const now = new Date()
+const lastSelectableDate = [
+  now.getFullYear(),
+  String(now.getMonth() + 1).padStart(2, '0'),
+  String(now.getDate()).padStart(2, '0'),
+].join('-')
 
 const displayGroups = computed<DisplayGroup[]>(() => {
   const groups = allGroups.value
@@ -330,24 +333,15 @@ const milestones = computed<Milestone[]>(() => {
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 })
 
-// ── Date range model (bridges fromDate/toDate refs to VueDatePicker range) ────
-const dateRangeModel = computed<string[] | null>({
-  get: () => (fromDate.value || toDate.value ? [fromDate.value || '', toDate.value || ''] : null),
-  set: (val: string[] | null) => {
+// ── Date range model (bridges fromDate/toDate refs to NeDateRangeFilter) ─────
+const dateRangeModel = computed<[string, string] | null>({
+  get: (): [string, string] | null =>
+    fromDate.value || toDate.value ? [fromDate.value || '', toDate.value || ''] : null,
+  set: (val: [string, string] | null) => {
     fromDate.value = val?.[0] ?? ''
     toDate.value = val?.[1] ?? ''
   },
 })
-
-// ── Reset all filters ─────────────────────────────────────────────────────────
-function resetAllFilters() {
-  datepicker.value?.clearValue()
-  resetTimelineFilters()
-}
-
-function clearDateRange() {
-  datepicker.value?.clearValue()
-}
 
 // ── Infinite scroll (IntersectionObserver) ────────────────────────────────────
 const loadMoreTrigger = useTemplateRef<HTMLElement>('loadMoreTrigger')
@@ -389,16 +383,6 @@ const diffTypeFilterModel = computed<NeDropdownFilterV2Option[]>({
   set: (val) => {
     diffTypeFilter.value = val.map((o) => o.id) as InventoryDiffType[]
   },
-})
-
-const localizedDateRange = computed(() => {
-  if (fromDate.value && toDate.value) {
-    // format from/to dates in the user's locale
-    const from = new Date(fromDate.value).toLocaleDateString(locale.value)
-    const to = new Date(toDate.value).toLocaleDateString(locale.value)
-    return t('system_detail.date_range_from_to', { from, to })
-  }
-  return ''
 })
 </script>
 
@@ -471,46 +455,17 @@ const localizedDateRange = computed(() => {
           :clear-search-label="t('ne_dropdown_filter.clear_search')"
           :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
         />
-        <!-- Date range picker -->
-        <VueDatePicker
-          ref="datepicker"
+        <!-- Date range filter -->
+        <NeDateRangeFilter
           v-model="dateRangeModel"
-          range
-          model-type="yyyy-MM-dd"
-          :max-date="new Date()"
-          :time-config="{ enableTimePicker: false }"
-          :floating="{ arrow: false, placement: 'bottom-start' }"
-          auto-apply
-          :locale="getDateFnsLocale(locale)"
-          :formats="{ input: getDateTimeFormatPattern(locale) }"
-          :dark="!themeStore.isLight"
-          class="vue-datepicker"
-        >
-          <template #trigger>
-            <div class="inline-block">
-              <button
-                class="focus:ring-primary-500 dark:focus:ring-primary-300 dark:focus:ring-offset-primary-950 rounded-md px-2.5 py-1.5 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 transition-colors duration-(--duration-small) hover:bg-gray-200/70 hover:text-gray-800 focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-100 dark:ring-gray-500 dark:hover:bg-gray-600/30 dark:hover:text-gray-50"
-                type="button"
-              >
-                <span class="flex items-center justify-center">
-                  {{ t('system_detail.date_range') }}
-                  <!-- show localized date range in a NeBadgeV2 -->
-                  <NeBadgeV2 v-if="localizedDateRange" size="xs" class="ml-2">
-                    {{ localizedDateRange }}
-                  </NeBadgeV2>
-                  <FontAwesomeIcon :icon="faChevronDown" class="ml-2 h-3 w-3" aria-hidden="true" />
-                </span>
-              </button>
-            </div>
-          </template>
-          <template #menu-header>
-            <NeLink @click="clearDateRange" class="inline-block pt-3 pl-3">{{
-              t('ne_dropdown_filter.clear_selection')
-            }}</NeLink>
-          </template>
-        </VueDatePicker>
+          v-bind="datePickerProps"
+          :label="t('system_detail.date_range')"
+          :max="lastSelectableDate"
+          show-clear-filter
+          :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+        />
         <!-- Reset filters -->
-        <NeButton kind="tertiary" @click="resetAllFilters">
+        <NeButton kind="tertiary" @click="resetTimelineFilters">
           {{ t('common.reset_filters') }}
         </NeButton>
       </div>
@@ -551,7 +506,7 @@ const localizedDateRange = computed(() => {
     :icon="faCodeCompare"
     class="bg-white dark:bg-gray-950"
   >
-    <NeButton v-if="!areDefaultFiltersApplied" kind="tertiary" @click="resetAllFilters">
+    <NeButton v-if="!areDefaultFiltersApplied" kind="tertiary" @click="resetTimelineFilters">
       {{ $t('common.reset_filters') }}</NeButton
     >
   </NeEmptyState>

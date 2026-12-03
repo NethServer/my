@@ -4,16 +4,6 @@
 import type { ComposerTranslation } from 'vue-i18n'
 import { formatDateTimeNoSeconds } from '@nethesis/vue-components'
 
-export const getDateTimeFormatPattern = (locale: string) => {
-  switch (locale) {
-    case 'it':
-      return 'dd/MM/yyyy, HH:mm'
-    case 'en':
-    default:
-      return 'MM/dd/yyyy, hh:mm a'
-  }
-}
-
 function getTimeZoneOptions(timeZone?: string): Intl.DateTimeFormatOptions {
   if (!timeZone) {
     return {}
