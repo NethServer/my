@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <!-- Nebula login background, dark theme: a vertical gradient with a
+       shape over its top-left corner. The shape has a soft edge, which in the
+       mockup is a 25px blur: here a radial gradient with the same profile,
+       because an SVG blur filter renders with visible bands and a gradient is
+       dithered -->
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#134463"/>
+      <stop offset=".51" stop-color="#1C3043"/>
+      <stop offset="1" stop-color="#1F2937"/>
+    </linearGradient>
+    <linearGradient id="shape" x1="0" y1="-29.89" x2="0" y2="1069.91" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1E2A39"/>
+      <stop offset=".11" stop-color="#1D2D3D" stop-opacity=".99"/>
+      <stop offset=".31" stop-color="#19364D" stop-opacity=".97"/>
+      <stop offset=".58" stop-color="#0F4E74" stop-opacity=".93"/>
+      <stop offset=".82" stop-color="#0369A1" stop-opacity=".9"/>
+    </linearGradient>
+    <!-- the edge of the shape, a quarter of an ellipse, faded with the
+         profile of a gaussian blur (sigma 25px) -->
+    <radialGradient id="edge">
+      <stop offset="0.8776" stop-color="#fff" stop-opacity="0.999"/>
+      <stop offset="0.8853" stop-color="#fff" stop-opacity="0.997"/>
+      <stop offset="0.8929" stop-color="#fff" stop-opacity="0.992"/>
+      <stop offset="0.9006" stop-color="#fff" stop-opacity="0.977"/>
+      <stop offset="0.9082" stop-color="#fff" stop-opacity="0.945"/>
+      <stop offset="0.9159" stop-color="#fff" stop-opacity="0.885"/>
+      <stop offset="0.9235" stop-color="#fff" stop-opacity="0.788"/>
+      <stop offset="0.9312" stop-color="#fff" stop-opacity="0.655"/>
+      <stop offset="0.9388" stop-color="#fff" stop-opacity="0.500"/>
+      <stop offset="0.9465" stop-color="#fff" stop-opacity="0.345"/>
+      <stop offset="0.9541" stop-color="#fff" stop-opacity="0.212"/>
+      <stop offset="0.9618" stop-color="#fff" stop-opacity="0.115"/>
+      <stop offset="0.9694" stop-color="#fff" stop-opacity="0.055"/>
+      <stop offset="0.9771" stop-color="#fff" stop-opacity="0.023"/>
+      <stop offset="0.9847" stop-color="#fff" stop-opacity="0.008"/>
+      <stop offset="0.9924" stop-color="#fff" stop-opacity="0.003"/>
+      <stop offset="1.0000" stop-color="#fff" stop-opacity="0.001"/>
+    </radialGradient>
+    <mask id="shape-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">
+      <ellipse cx="-63.75" cy="-29.89" rx="1307.50" ry="1171.48" fill="url(#edge)"/>
+    </mask>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#background)"/>
+  <rect width="1920" height="1080" fill="url(#shape)" mask="url(#shape-mask)" opacity=".7"/>
+</svg>

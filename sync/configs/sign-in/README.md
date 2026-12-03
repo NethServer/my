@@ -10,8 +10,10 @@ configs/
 └── sign-in/                 # Sign-in experience assets
     ├── README.md           # This file
     ├── default.css         # Default CSS styles for sign-in pages
-    ├── logo.png            # Logo for light theme (optional)
-    ├── logo-dark.png       # Logo for dark theme (optional)
+    ├── background.svg      # Page background for light theme (optional)
+    ├── background-dark.svg # Page background for dark theme (optional)
+    ├── logo.svg            # Logo for light theme (optional)
+    ├── logo-dark.svg       # Logo for dark theme (optional)
     ├── favicon.ico         # Favicon for light theme (optional)
     └── favicon-dark.ico    # Favicon for dark theme (optional)
 ```
@@ -27,18 +29,21 @@ Add the `sign_in_experience` section to your `configs/config.yml`:
 ```yaml
 # Sign-in experience configuration
 sign_in_experience:
-  # Brand colors (hex format)
+  # Brand colors (hex format): sky-700 and sky-500 of the Nebula Design System.
+  # sign-in/default.css repeats them, as Logto recomputes these on the page
   colors:
-    primary_color: "#0069A8"
-    primary_color_dark: "#0087DB"
+    primary_color: "#0369A1"
+    primary_color_dark: "#0EA5E9"
     dark_mode_enabled: true
 
   # Branding assets (relative paths from config file directory)
   branding:
-    logo_path: "sign-in/logo.png"
-    logo_dark_path: "sign-in/logo-dark.png"
+    logo_path: "sign-in/logo.svg"
+    logo_dark_path: "sign-in/logo-dark.svg"
     favicon_path: "sign-in/favicon.ico"
     favicon_dark_path: "sign-in/favicon-dark.ico"
+    background_path: "sign-in/background.svg"
+    background_dark_path: "sign-in/background-dark.svg"
 
   # Custom CSS (relative path from config file directory)
   custom_css_path: "sign-in/default.css"
@@ -110,7 +115,7 @@ sync sync --config configs/config.yml
 - **Classes**: Target Logto CSS classes (see default.css for examples)
 
 ### Colors
-- **Format**: Hex color codes (e.g., #0069A8)
+- **Format**: Hex color codes (e.g., #0369A1)
 - **Light Theme**: Primary brand color for buttons, links, accents
 - **Dark Theme**: Primary brand color optimized for dark backgrounds
 
@@ -118,7 +123,7 @@ sync sync --config configs/config.yml
 
 When using these assets, the following sign-in experience configuration is applied:
 
-- **Colors**: Primary #0069A8 (light), #0087DB (dark)
+- **Colors**: Primary #0369A1 (light), #0EA5E9 (dark)
 - **Dark Mode**: Enabled
 - **Language**: Auto-detect with English fallback
 - **Sign-in Method**: Email + Password (password primary)
@@ -149,9 +154,9 @@ The sign-in experience configuration uses the Logto Management API:
 ```json
 {
   "color": {
-    "primaryColor": "#0069A8",
+    "primaryColor": "#0369A1",
     "isDarkModeEnabled": true,
-    "darkPrimaryColor": "#0087DB"
+    "darkPrimaryColor": "#0EA5E9"
   },
   "branding": {
     "logoUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
@@ -199,23 +204,36 @@ The sign-in experience configuration uses the Logto Management API:
 The `sync sync` command loads files based on the paths specified in `config.yml`:
 
 1. **CSS**: Loads from `custom_css_path` (e.g., `sign-in/default.css`)
-2. **Logo**: Loads from `branding.logo_path` (e.g., `sign-in/logo.png`)
-3. **Dark Logo**: Loads from `branding.logo_dark_path` (e.g., `sign-in/logo-dark.png`)
+2. **Logo**: Loads from `branding.logo_path` (e.g., `sign-in/logo.svg`)
+3. **Dark Logo**: Loads from `branding.logo_dark_path` (e.g., `sign-in/logo-dark.svg`)
 4. **Favicon**: Loads from `branding.favicon_path` (e.g., `sign-in/favicon.ico`)
 5. **Dark Favicon**: Loads from `branding.favicon_dark_path` (e.g., `sign-in/favicon-dark.ico`)
-6. **Brand Colors**: Uses `colors.primary_color` and `colors.primary_color_dark` from config
+6. **Backgrounds**: Loads `branding.background_path` and `branding.background_dark_path` and puts them in the CSS in place of `{{.BackgroundImage}}` and `{{.BackgroundImageDark}}`
+7. **Brand Colors**: Uses `colors.primary_color` and `colors.primary_color_dark` from config
 
 **Note**: All paths are relative to the config file directory (`configs/`)
 
 ## CSS Classes and Selectors
 
-The default CSS targets these Logto-specific classes:
+`default.css` restyles the Logto pages after the login box of the Nebula Design
+System: Poppins, the brand colors, the panel spacing, the page background and an
+icon on the sign-in button. Logto hashes the prefix of its class names on each
+release (`odkpo_large` became `YpSmM_large`), so the CSS matches only what stays
+stable:
 
-- `.logto_main-content` - Main panel background
-- `.logto_page-container` - Full page container (for animated background)
-- `input[type="email"]`, `input[type="password"]` - Input fields
-- `button.odkpo_large` - Primary buttons
-- `html[data-theme="light"]` / `html[data-theme="dark"]` - Theme selectors
+- `.logto_main-content`, `.logto_page-container`, `.logto_branding-header` - the panel, the page and the logo header
+- `[class*="_wrapper"]`, `[class*="_navBar"]`, `[class*="_primary"]`... - the stable suffix of the other class names
+- `input[name="identifier"]`, `button[name="submit"]` - form fields and buttons by name
+- `body.desktop` - the desktop layout, which Logto keeps on narrow screens too
+- `html[data-theme="light"]` / `html[data-theme="dark"]` - theme selectors
+- `--color-brand-default` on `body` - the brand color, which Logto recomputes from the configured one and sets inline
+
+The background placeholders `{{.BackgroundImage}}` and `{{.BackgroundImageDark}}`
+take the images of `branding.background_path` and `branding.background_dark_path`
+as data URLs. The `@import` of Poppins must stay the first rule of the file.
+
+After a Logto upgrade, check the sign-in, reset password and 2-step verification
+pages in both themes and at phone width.
 
 ## Troubleshooting
 

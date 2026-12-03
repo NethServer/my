@@ -600,6 +600,8 @@ type SignInBranding struct {
 	FaviconPath     string `yaml:"favicon_path,omitempty" json:"favicon_path,omitempty"`
 	FaviconDarkPath string `yaml:"favicon_dark_path,omitempty" json:"favicon_dark_path,omitempty"`
 	BackgroundPath  string `yaml:"background_path,omitempty" json:"background_path,omitempty"`
+	// the background of the dark theme, for the {{.BackgroundImageDark}} placeholder of the custom CSS
+	BackgroundDarkPath string `yaml:"background_dark_path,omitempty" json:"background_dark_path,omitempty"`
 }
 
 // SignInLanguage represents language configuration

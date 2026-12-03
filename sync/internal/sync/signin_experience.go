@@ -129,15 +129,10 @@ func (e *Engine) buildSignInExperienceConfig(sie *config.SignInExperience, baseP
 		if err != nil {
 			logger.Debug("Failed to load custom CSS from %s: %v", fullPath, err)
 		} else {
-			// Substitute background image placeholder if branding has a background path
-			if sie.Branding != nil && sie.Branding.BackgroundPath != "" {
-				bgFullPath := filepath.Join(basePath, sie.Branding.BackgroundPath)
-				bgDataURL, bgErr := e.loadFileAsDataURL(bgFullPath)
-				if bgErr != nil {
-					logger.Debug("Failed to load background image from %s: %v", bgFullPath, bgErr)
-				} else {
-					css = strings.ReplaceAll(css, "{{.BackgroundImage}}", bgDataURL)
-				}
+			// Substitute the background image placeholders, one for each theme
+			if sie.Branding != nil {
+				css = e.substituteBackground(css, "{{.BackgroundImage}}", basePath, sie.Branding.BackgroundPath)
+				css = e.substituteBackground(css, "{{.BackgroundImageDark}}", basePath, sie.Branding.BackgroundDarkPath)
 			}
 			signInConfig.CustomCSS = css
 		}
@@ -268,6 +263,24 @@ func (e *Engine) loadFileAsDataURL(filePath string) (string, error) {
 }
 
 // loadTextFile loads a text file content
+// substituteBackground replaces a background placeholder of the custom CSS with
+// the image at relPath as a data URL. Without a path, or when the image cannot
+// be loaded, the CSS keeps the placeholder.
+func (e *Engine) substituteBackground(css, placeholder, basePath, relPath string) string {
+	if relPath == "" {
+		return css
+	}
+
+	fullPath := filepath.Join(basePath, relPath)
+	dataURL, err := e.loadFileAsDataURL(fullPath)
+	if err != nil {
+		logger.Debug("Failed to load background image from %s: %v", fullPath, err)
+		return css
+	}
+
+	return strings.ReplaceAll(css, placeholder, dataURL)
+}
+
 func (e *Engine) loadTextFile(filePath string) (string, error) {
 	if filePath == "" {
 		return "", nil

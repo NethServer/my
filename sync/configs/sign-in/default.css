@@ -1,3 +1,54 @@
+/* Poppins, Regular and Medium: the two weights of the design system.
+   @import must stay the first rule of the stylesheet */
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap");
+
+/* Logto sets every font through these variables: Poppins, with its bolder
+   weights brought down to Medium */
+html body {
+  --font-headline-1: 500 28px/32px Poppins, sans-serif;
+  --font-headline-2: 500 24px/32px Poppins, sans-serif;
+  --font-title-1: 500 20px/28px Poppins, sans-serif;
+  --font-title-2: 500 18px/26px Poppins, sans-serif;
+  --font-title-3: 500 16px/24px Poppins, sans-serif;
+  --font-label-1: 500 16px/24px Poppins, sans-serif;
+  --font-label-2: 500 14px/20px Poppins, sans-serif;
+  --font-label-3: 500 12px/16px Poppins, sans-serif;
+  --font-body-1: 400 16px/24px Poppins, sans-serif;
+  --font-body-2: 400 14px/20px Poppins, sans-serif;
+  --font-body-3: 400 12px/16px Poppins, sans-serif;
+  --font-subhead-cap: 500 12px/16px Poppins, sans-serif;
+  font-family: Poppins, sans-serif;
+}
+
+/* the title under the logo, only on the sign-in form: on the other pages it
+   says where the user is */
+.logto_main-content:has(input[name="identifier"]):has(input[name="password"])
+  .logto_branding-header [class*="_headline"] {
+  display: none;
+}
+
+/* the logo at the size of the Nebula login box, 40px above the fields. On the
+   sign-in form the title is hidden, so its 12px under the logo go too */
+.logto_branding-header img {
+  /* 299 x 52.66px as in the mockup, narrower on small screens */
+  width: 299px;
+  max-width: 100%;
+  height: auto;
+}
+
+.logto_branding-header [class*="_logoWrapper"] {
+  max-width: 100%;
+}
+
+body.desktop .logto_main-content .logto_branding-header {
+  margin: 0 0 40px;
+}
+
+.logto_main-content:has(input[name="identifier"]):has(input[name="password"])
+  .logto_branding-header [class*="_logoWrapper"] {
+  margin-bottom: 0;
+}
+
 /* panel background */
 
 html[data-theme="light"] .logto_main-content {
@@ -6,6 +57,12 @@ html[data-theme="light"] .logto_main-content {
 
 html[data-theme="dark"] .logto_main-content {
   background-color: oklch(21% 0.034 264.665) !important;
+}
+
+/* in the dark theme Logto lays a translucent violet gradient over the panel,
+   which turns its color into #272d42 */
+.logto_main-content {
+  background-image: none !important;
 }
 
 /* input fields */
@@ -20,24 +77,136 @@ html[data-theme="dark"] input[type="password"] {
   background-color: oklch(13% 0.028 261.692);
 }
 
+/* buttons: Logto hashes the prefix of its class names on each release, so
+   match the stable suffix only */
+
+/* brand color: the one set in the console (#0369a1, #0ea5e9 in the dark
+   theme), which Logto recomputes and sets inline on the body. In the dark
+   theme it darkens it for white text, while the button text here is dark */
+html[data-theme="light"] body {
+  --color-brand-default: #0369a1 !important;
+}
+html[data-theme="dark"] body {
+  --color-brand-default: #0ea5e9 !important;
+}
+
 /* text color of primary button */
-html[data-theme="dark"] button.odkpo_large {
-  color:  oklch(13% 0.028 261.692);
+html[data-theme="dark"] button[class*="_primary"][class*="_large"] {
+  color: oklch(13% 0.028 261.692);
 }
 
 /* text color of secondary buttons */
 
-html[data-theme="light"] button._0Rgzl_secondary {
-  color:  oklch(50.40% 0.128 245.46);
+html[data-theme="light"] button[class*="_secondary"] {
+  color: #0369a1;
 }
-html[data-theme="dark"] button._0Rgzl_secondary {
-  color:  oklch(60.64% 0.159 246.97);
+html[data-theme="dark"] button[class*="_secondary"] {
+  color: #0ea5e9;
 }
 
-/* page background */
+/* sign-in button icon (arrow-right-to-bracket), in the empty icon slot of the
+   button: only on the form with both the identifier and the password */
+
+form:has(input[name="identifier"]):has(input[name="password"]) button[name="submit"] > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+form:has(input[name="identifier"]):has(input[name="password"]) button[name="submit"] > span > span:first-child:empty {
+  /* Logto hides the slot and lays it over the text, for its loading spinner:
+     with the spinner inside, the slot is no longer empty and gets its own
+     style back */
+  position: static;
+  opacity: 1;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11 3H13C13.5531 3 14 3.44688 14 4V12C14 12.5531 13.5531 13 13 13H11C10.4469 13 10 13.4469 10 14C10 14.5531 10.4469 15 11 15H13C14.6562 15 16 13.6562 16 12V4C16 2.34375 14.6562 1 13 1H11C10.4469 1 10 1.44687 10 2C10 2.55313 10.4469 3 11 3ZM10.7063 8.70625C11.0969 8.31563 11.0969 7.68125 10.7063 7.29063L6.70625 3.29063C6.31563 2.9 5.68125 2.9 5.29063 3.29063C4.9 3.68125 4.9 4.31563 5.29063 4.70625L7.58437 7H1C0.446875 7 0 7.44688 0 8C0 8.55312 0.446875 9 1 9H7.58437L5.29063 11.2937C4.9 11.6844 4.9 12.3188 5.29063 12.7094C5.68125 13.1 6.31563 13.1 6.70625 12.7094L10.7063 8.70938V8.70625Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* "Forgot your password?" on the right of the sign-in form, as in the
+   Nebula login box */
+form:has(input[name="identifier"]):has(input[name="password"]) > a[class*="_link"] {
+  align-self: end;
+  /* 12px under the password, 24px above the button */
+  margin-top: -4px;
+  margin-bottom: 24px;
+}
+
+/* panel of the Nebula login box, on desktop: 500px wide, 40px on the sides
+   and 56px above and below. Logto gives it a fixed 540px square and centers
+   the content in it at 400px, with flexible space above and below */
+body.desktop .logto_main-content {
+  width: 500px;
+  /* narrower screens: no wider than the page, which has 20px of padding */
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 56px 40px;
+  border-radius: 12px;
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+/* narrow screens: 24px on the sides, as Logto has, so that the six boxes of
+   the one-time code fit */
+@media (max-width: 480px) {
+  body.desktop .logto_main-content {
+    padding: 40px 24px;
+  }
+}
+
+body.desktop .logto_main-content > [class*="_placeholder"] {
+  display: none;
+}
+
+body.desktop .logto_main-content > [class*="_wrapper"] {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  align-self: stretch;
+}
+
+/* the other pages (reset password, verification code): "Back" on the edge of
+   the content, 24px above the title. The header with the logo has a
+   "_container" class too */
+body.desktop .logto_main-content > [class*="_wrapper"] > [class*="_navBar"] {
+  /* as tall as "Back", which Logto centers in 44px */
+  min-height: 24px;
+  padding: 0;
+}
+
+/* a page whose first element is its title, such as reset password without
+   "Back": the title on the padding */
+body.desktop
+  .logto_main-content
+  > [class*="_wrapper"]
+  > [class*="_header"]:first-child:not(.logto_branding-header) {
+  margin-top: 0;
+}
+
+body.desktop .logto_main-content > [class*="_wrapper"] > [class*="_container"]:not(.logto_branding-header) {
+  max-width: none;
+  margin: 24px 0 0;
+}
+
+/* page background: the Nebula login background, sign-in/background.svg and
+   sign-in/background-dark.svg, which sync puts in place of the placeholders */
 
 .logto_page-container {
-  background-image: url("{{.BackgroundImage}}");
   background-size: cover;
   background-position: center;
+}
+
+html[data-theme="light"] .logto_page-container {
+  background-image: url("{{.BackgroundImage}}");
+}
+
+html[data-theme="dark"] .logto_page-container {
+  background-image: url("{{.BackgroundImageDark}}");
 }
