@@ -12,7 +12,7 @@ import {
   faLocationDot,
   faNetworkWired,
   faShield,
-  faStar,
+  faStarOfLife,
   faUsers,
   faWifi,
 } from '@fortawesome/free-solid-svg-icons'
@@ -125,7 +125,7 @@ const getNetworkZoneIcon = (zone: string) => {
     case 'hotspot':
       return faWifi
     default:
-      return faStar
+      return faStarOfLife
   }
 }
 
