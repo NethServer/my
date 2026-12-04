@@ -1,12 +1,12 @@
 {
-  "version": "0.10.8",
+  "version": "1.0.0",
   "name": "My Nethesis",
   "components": {
-    "backend": "0.10.8",
-    "sync": "0.10.8",
-    "collect": "0.10.8",
-    "frontend": "0.10.8",
-    "proxy": "0.10.8",
-    "services/mimir": "0.10.8"
+    "backend": "1.0.0",
+    "sync": "1.0.0",
+    "collect": "1.0.0",
+    "frontend": "1.0.0",
+    "proxy": "1.0.0",
+    "services/mimir": "1.0.0"
   }
 }
