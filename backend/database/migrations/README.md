@@ -143,8 +143,8 @@ podman run --rm --network=host -v "$(pwd):/migrations:ro" postgres:16-alpine \
 1. Create new migration files numbered one above the highest migration on
    `main`, never in a gap, and check the number is still free right before
    merging (rebase first):
-   - `062_your_migration_name.sql`
-   - `062_your_migration_name_rollback.sql`
+   - `070_your_migration_name.sql`
+   - `070_your_migration_name_rollback.sql`
 
    The numbers are already recorded in `schema_migrations` on QA and
    production, so a migration on `main` is never renumbered. A branch whose

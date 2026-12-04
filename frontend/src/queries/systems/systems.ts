@@ -40,6 +40,8 @@ export const useSystems = defineQuery(() => {
   // radio filter: 'all' or 'favorites', the systems the signed-in user starred
   const favoriteFilter = ref<NeDropdownFilterV2Option[]>([{ id: 'all', label: 'all' }])
   const favoritesOnly = computed(() => favoriteFilter.value.some((o) => o.id === 'favorites'))
+  // only the systems with a live remote support session (support staff only)
+  const supportSessionFilter = ref(false)
   const sortBy = ref<SystemSortBy>('name')
   const sortDescending = ref(false)
 
@@ -57,6 +59,7 @@ export const useSystems = defineQuery(() => {
         parentOrganizationFilter: parentOrganizationFilter.value.map((o) => o.id),
         addonFilter: addonFilter.value.map((o) => o.id),
         favoritesOnly: favoritesOnly.value,
+        supportSessionFilter: supportSessionFilter.value,
         sortBy: sortBy.value,
         sortDirection: sortDescending.value,
       },
@@ -80,6 +83,7 @@ export const useSystems = defineQuery(() => {
         sortDescending.value,
         parentOrganizationFilter.value.map((o) => o.id),
         favoritesOnly.value,
+        supportSessionFilter.value,
       ),
   })
 
@@ -92,6 +96,7 @@ export const useSystems = defineQuery(() => {
       parentOrganizationFilter.value.length === 0 &&
       addonFilter.value.length === 0 &&
       !favoritesOnly.value &&
+      !supportSessionFilter.value &&
       statusFilter.value.length === 4 &&
       statusFilter.value.some((o) => o.id === 'active') &&
       statusFilter.value.some((o) => o.id === 'inactive') &&
@@ -165,9 +170,9 @@ export const useSystems = defineQuery(() => {
     },
   )
 
-  // reset to first page when add-on filter changes
+  // reset to first page when add-on or support session filter changes
   watch(
-    () => addonFilter.value,
+    () => [addonFilter.value, supportSessionFilter.value],
     () => {
       pageNum.value = 1
     },
@@ -198,6 +203,7 @@ export const useSystems = defineQuery(() => {
     parentOrganizationFilter.value = []
     addonFilter.value = []
     resetFavoriteFilter()
+    supportSessionFilter.value = false
     resetStatusFilter()
   }
 
@@ -231,6 +237,7 @@ export const useSystems = defineQuery(() => {
     addonFilter,
     favoriteFilter,
     favoritesOnly,
+    supportSessionFilter,
     debouncedTextFilter,
     sortBy,
     sortDescending,
