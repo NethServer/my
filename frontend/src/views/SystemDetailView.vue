@@ -269,32 +269,40 @@ const otherAddressItems = computed((): NeDropdownItem[] => {
             </p>
           </template>
         </NeTooltip>
-        <NeButton
-          kind="primary"
-          :disabled="isOpenSystemDisabled"
-          class="shrink-0"
-          @click="openSystem()"
-        >
-          <template #prefix>
-            <FontAwesomeIcon :icon="faArrowUpRightFromSquare" aria-hidden="true" />
-          </template>
-          {{ openSystemLabel }}
-        </NeButton>
-        <NeDropdown
-          v-if="otherAddressItems.length"
-          :items="otherAddressItems"
-          align-to-right
-          :open-menu-aria-label="$t('system_detail.other_addresses')"
-        >
-          <template #button>
-            <NeButton kind="secondary">
-              <template #suffix>
-                <FontAwesomeIcon :icon="faChevronDown" class="size-4" aria-hidden="true" />
-              </template>
-              {{ $t('system_detail.other_addresses') }}
-            </NeButton>
-          </template>
-        </NeDropdown>
+        <!-- split button: the main part opens the address that answered,
+             the chevron lists the others. The library has no split button:
+             the chevron is a span inside the menu button of NeDropdown, so
+             that no button sits inside another, styled as a primary NeButton -->
+        <div class="flex shrink-0">
+          <NeButton
+            kind="primary"
+            :disabled="isOpenSystemDisabled"
+            :class="['shrink-0', { 'rounded-r-none': otherAddressItems.length }]"
+            @click="openSystem()"
+          >
+            <template #prefix>
+              <FontAwesomeIcon :icon="faArrowUpRightFromSquare" aria-hidden="true" />
+            </template>
+            {{ openSystemLabel }}
+          </NeButton>
+          <NeDropdown
+            v-if="otherAddressItems.length"
+            :items="otherAddressItems"
+            align-to-right
+            :open-menu-aria-label="$t('system_detail.other_addresses')"
+            class="[&>button]:outline-hidden"
+          >
+            <template #button>
+              <span
+                class="bg-primary-700 hover:bg-primary-800 dark:bg-primary-500 dark:hover:bg-primary-300 in-focus-visible:ring-primary-500 dark:in-focus-visible:ring-primary-300 dark:in-focus-visible:ring-offset-primary-950 flex items-center rounded-r-md border-l border-white/40 px-2 py-1.5 text-white shadow-sm transition-colors duration-200 in-focus-visible:ring-2 in-focus-visible:ring-offset-2 dark:border-gray-950/40 dark:text-gray-950"
+              >
+                <span class="flex h-5 items-center">
+                  <FontAwesomeIcon :icon="faChevronDown" class="size-4" aria-hidden="true" />
+                </span>
+              </span>
+            </template>
+          </NeDropdown>
+        </div>
       </div>
     </div>
     <!-- no inventory notification -->
