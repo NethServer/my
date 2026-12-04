@@ -42,6 +42,7 @@ import { useApplications } from '@/queries/applications/applications'
 import {
   getDisplayName,
   getFqdns,
+  isCertified,
   isUpdateAvailable,
   type Application,
 } from '@/lib/applications/applications'
@@ -411,9 +412,18 @@ const goToApplicationDetails = (application: Application) => {
               <NeTableCell :data-label="$t('applications.type')">
                 <div class="flex items-center gap-2">
                   <ApplicationLogo :app="item.instance_of" />
-                  <span class="font-medium">
-                    {{ item.name || '-' }}
-                  </span>
+                  <div class="flex flex-col">
+                    <span class="font-medium">
+                      {{ item.name || '-' }}
+                    </span>
+                    <!-- a known application that is not certified: show what it runs -->
+                    <span
+                      v-if="!isCertified(item)"
+                      class="text-sm wrap-anywhere text-gray-500 dark:text-gray-400"
+                    >
+                      {{ item.source || $t('applications.not_certified') }}
+                    </span>
+                  </div>
                 </div>
               </NeTableCell>
               <NeTableCell :data-label="$t('applications.version')" class="wrap-anywhere">
