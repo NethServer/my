@@ -30,6 +30,15 @@ func TestParseUIAddressFacts(t *testing.T) {
 	}, facts.WANs)
 }
 
+func TestParseUIAddressFactsRoleRed(t *testing.T) {
+	networks := []byte(`{
+		"br-lan": {"name": "br-lan", "props": {"role": "green", "ipaddr": "192.168.8.253"}},
+		"eth3.835": {"name": "eth3.835", "props": {"role": "red", "ipaddr": "198.51.100.175"}}
+	}`)
+	facts := parseUIAddressFacts("", nil, networks)
+	assert.Equal(t, []models.UIWAN{{Interface: "eth3.835", IP: "198.51.100.175"}}, facts.WANs)
+}
+
 func TestParseUIAddressFactsMissing(t *testing.T) {
 	facts := parseUIAddressFacts("", nil, []byte(`not json`))
 	assert.Nil(t, facts.Port9090)

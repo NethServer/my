@@ -371,6 +371,7 @@ type inventoryNetwork struct {
 	Props struct {
 		Interface string `json:"interface"`
 		Zone      string `json:"zone"`
+		Role      string `json:"role"`
 		IPAddr    string `json:"ipaddr"`
 	} `json:"props"`
 }
@@ -397,9 +398,16 @@ func parseUIAddressFacts(defaultIPv4 string, uiRaw, networksRaw []byte) *models.
 		sort.Strings(devices)
 		for _, device := range devices {
 			props := networks[device].Props
-			if props.Zone == "wan" && props.IPAddr != "" {
-				facts.WANs = append(facts.WANs, models.UIWAN{Interface: props.Interface, IP: props.IPAddr})
+			// older releases mark a WAN with role "red" and leave the interface out
+			isWAN := props.Zone == "wan" || (props.Zone == "" && props.Role == "red")
+			if !isWAN || props.IPAddr == "" {
+				continue
 			}
+			iface := props.Interface
+			if iface == "" {
+				iface = device
+			}
+			facts.WANs = append(facts.WANs, models.UIWAN{Interface: iface, IP: props.IPAddr})
 		}
 	}
 	return facts
