@@ -13,6 +13,7 @@ import { useTitle } from '@vueuse/core'
 import { IS_E2E, PRODUCT_NAME } from './lib/config'
 import { useI18n } from 'vue-i18n'
 import ToastNotificationsArea from '@/components/shell/ToastNotificationsArea.vue'
+import SignInSplash from '@/components/shell/SignInSplash.vue'
 import { PiniaColadaDevtools } from '@pinia/colada-devtools'
 import { configureAxios } from './lib/axios'
 
@@ -57,6 +58,7 @@ onMounted(() => {
     <!-- login page: don't show app shell -->
     <RouterView v-else />
     <ToastNotificationsArea />
+    <SignInSplash />
   </div>
   <!--
     Dev-only by construction: this component resolves to nothing once
