@@ -11970,17 +11970,21 @@ paths:
         - Backend - Systems
       summary: /systems/{id}/reachability - Check if system web UI is reachable
       description: |
-        Checks if the system's web UI is reachable from the backend server.
-        When an admin set `ui_url`, only that address is tried. Otherwise the
-        target URL is constructed from the system's FQDN and type:
+        Lists the addresses the system's web UI may answer at and checks each
+        one from the backend server, in parallel.
+
+        When an admin set `ui_url`, it is the only address. Otherwise:
         - NS8: `https://{fqdn}/cluster-admin`
-        - NethSecurity: tries `https://{fqdn}:9090` first, then `https://{fqdn}:443`
+        - NethSecurity: the FQDN, then the public IPv4 (`default_ipv4`) and the
+          public address of each WAN interface of the latest inventory.
+          Private, NATed and anonymized addresses are left out. Each address
+          is tried on the ports the web UI is enabled on (`features.ui`):
+          9090, then 443; both when the inventory does not tell.
 
         Hosts that are not publicly routable are never probed, and read as not reachable.
 
-        Returns `reachable: true` with the responding `url` on success. When
-        nothing responds, `reachable: false` comes with the `url` to open
-        anyway, since the check runs from the server and the system may still
+        `url` is the first address that answered, or the first address when
+        none did, since the check runs from the server and the system may still
         open from the user's network; `url` is empty only when no address is
         known yet.
       parameters:
@@ -12010,11 +12014,37 @@ paths:
                     properties:
                       reachable:
                         type: boolean
+                        description: Whether at least one address answered
                         example: true
                       url:
                         type: string
-                        description: The URL that responded, or the one to open when none did (empty when no address is known yet)
+                        description: The first URL that responded, or the one to open when none did (empty when no address is known yet)
                         example: "https://firewall.example.com:9090"
+                      addresses:
+                        type: array
+                        description: Every address of the web UI, in order of preference
+                        items:
+                          type: object
+                          properties:
+                            url:
+                              type: string
+                              description: The URL that responded, or the first one to try
+                              example: "https://203.0.113.10"
+                            source:
+                              type: string
+                              enum: [custom, fqdn, public_ip, wan]
+                              description: Where the address comes from
+                              example: "wan"
+                            host:
+                              type: string
+                              example: "203.0.113.10"
+                            interface:
+                              type: string
+                              description: Name of the WAN interface, for a `wan` address
+                              example: "wan2"
+                            reachable:
+                              type: boolean
+                              example: true
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

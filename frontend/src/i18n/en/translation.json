@@ -992,7 +992,12 @@
     "no_hardware_info_description": "Hardware information will appear here after the system has sent at least one inventory.",
     "system_address_unknown": "The address of the system is not known yet: it comes with its first inventory.",
     "system_not_reachable": "My Nethesis could not reach the system from the internet. It may still open from your network, for example over a VPN.",
-    "system_not_reachable_edit": "If it answers at a different address, set it as @:{'systems.ui_url'} in {editSystem}."
+    "system_not_reachable_edit": "If it answers at a different address, set it as @:{'systems.ui_url'} in {editSystem}.",
+    "other_addresses": "Other addresses",
+    "address_hostname": "{host} (hostname)",
+    "address_public_ip": "{host} (public IP address)",
+    "address_wan": "{host} (WAN {interface})",
+    "address_not_reachable": "{address}, not reachable from the internet"
   },
   "application_detail": {
     "title": "Application detail",
