@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import { getCertificationIssue, type Application } from '@/lib/applications/applications'
 
 const props = defineProps<{
-  application: Pick<Application, 'inventory_data' | 'instance_of' | 'source'>
+  application: Pick<Application, 'certification'>
 }>()
 
 const issue = computed(() => getCertificationIssue(props.application))

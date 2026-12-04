@@ -50,7 +50,7 @@ const {
   systemFilter,
   organizationFilter,
   parentOrganizationFilter,
-  certification,
+  certifications,
   userDomain,
   setCertificationFilter,
   setUserDomainFilter,
@@ -133,8 +133,11 @@ if (hasOrgQuery || hasParentOrgQuery || hasTypeQuery) {
     typeFilter.value = [{ id: type, label: typeName }]
   }
 
-  if (isApplicationCertification(certificationQuery)) {
-    setCertificationFilter(certificationQuery)
+  // `all` clears the certification filter, which shows every application
+  if (certificationQuery === 'all') {
+    setCertificationFilter([])
+  } else if (isApplicationCertification(certificationQuery)) {
+    setCertificationFilter([certificationQuery])
   }
 
   if (isApplicationUserDomain(userDomainQuery)) {
@@ -180,7 +183,7 @@ async function exportApplications(format: 'pdf' | 'csv') {
       sortBy.value,
       sortDescending.value,
       parentOrganizationFilter.value.map((o) => o.id),
-      certification.value,
+      certifications.value,
       userDomain.value,
     )
     const fileName = exportFileName(t('applications.title'), format)
