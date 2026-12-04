@@ -831,7 +831,7 @@ func CheckSystemReachability(c *gin.Context) {
 	// resolve to a public address for the check above and to a private one for
 	// the connection (DNS rebinding).
 	dialer := &net.Dialer{
-		Timeout: 5 * time.Second,
+		Timeout: 3 * time.Second,
 		Control: func(_, address string, _ syscall.RawConn) error {
 			host, _, err := net.SplitHostPort(address)
 			if err != nil {
@@ -845,7 +845,7 @@ func CheckSystemReachability(c *gin.Context) {
 		},
 	}
 	client := &http.Client{
-		Timeout: 5 * time.Second,
+		Timeout: 3 * time.Second,
 		Transport: &http.Transport{
 			DialContext:     dialer.DialContext,
 			Proxy:           nil,
@@ -882,9 +882,21 @@ func CheckSystemReachability(c *gin.Context) {
 					Msg("Reachability probe refused: host is not publicly routable")
 				return
 			}
-			for _, targetURL := range address.URLs {
-				if checkURL(c, client, targetURL) {
-					results[i].URL = targetURL
+			// the ports are tried together, and the first one in order of
+			// preference that answered wins
+			answered := make([]bool, len(address.URLs))
+			var portsWG sync.WaitGroup
+			for j, targetURL := range address.URLs {
+				portsWG.Add(1)
+				go func(j int, targetURL string) {
+					defer portsWG.Done()
+					answered[j] = checkURL(c, client, targetURL)
+				}(j, targetURL)
+			}
+			portsWG.Wait()
+			for j, ok := range answered {
+				if ok {
+					results[i].URL = address.URLs[j]
 					results[i].Reachable = true
 					return
 				}
