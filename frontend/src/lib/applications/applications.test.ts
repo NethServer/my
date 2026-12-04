@@ -52,7 +52,7 @@ describe('applications certification and user domain filters', () => {
         false,
         [],
         ['uncertified', 'community'],
-        'bound',
+        ['bound'],
       ),
     )
     const exported = parse(
@@ -67,7 +67,7 @@ describe('applications certification and user domain filters', () => {
         false,
         [],
         ['community'],
-        'unbound',
+        ['unbound'],
       ),
     )
 
@@ -81,6 +81,17 @@ describe('applications certification and user domain filters', () => {
     const params = parse(getQueryStringParams(1, 50, '', [], [], [], [], 'display_name', false))
 
     expect(params.has('certification')).toBe(false)
+    expect(params.has('user_domain')).toBe(false)
+  })
+
+  it('sends no user domain when both are selected', () => {
+    const params = parse(
+      getQueryStringParams(1, 50, '', [], [], [], [], 'display_name', false, [], undefined, [
+        'bound',
+        'unbound',
+      ]),
+    )
+
     expect(params.has('user_domain')).toBe(false)
   })
 

@@ -37,7 +37,7 @@ func (s *LocalApplicationsService) GetApplications(
 	page, pageSize int,
 	search, sortBy, sortDirection string,
 	filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses []string,
-	certifications []string, userDomain string,
+	certifications, userDomains []string,
 ) ([]*models.Application, int, error) {
 	// Owner can access all systems - pass nil to skip RBAC filtering in query
 	var allowedSystemIDs []string
@@ -56,7 +56,7 @@ func (s *LocalApplicationsService) GetApplications(
 		page, pageSize,
 		search, sortBy, sortDirection,
 		filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses,
-		certifications, userDomain,
+		certifications, userDomains,
 		true, // userFacingOnly
 	)
 }

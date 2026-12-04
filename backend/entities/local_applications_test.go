@@ -96,7 +96,7 @@ func TestListOwnerScopeRequiresLiveSystem(t *testing.T) {
 		WithArgs(20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	apps, total, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, nil, "", true)
+	apps, total, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, nil, nil, true)
 	require.NoError(t, err)
 	assert.Empty(t, apps)
 	assert.Equal(t, 0, total)
@@ -114,7 +114,7 @@ func TestListSearchMatchesModuleFQDNsLiterally(t *testing.T) {
 		WithArgs(`%cti\_acme.example.it%`, 20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	apps, total, err := repo.List(context.Background(), nil, 1, 20, "cti_acme.example.it", "", "", nil, nil, nil, nil, nil, nil, nil, "", true)
+	apps, total, err := repo.List(context.Background(), nil, 1, 20, "cti_acme.example.it", "", "", nil, nil, nil, nil, nil, nil, nil, nil, true)
 	require.NoError(t, err)
 	assert.Empty(t, apps)
 	assert.Equal(t, 0, total)
@@ -131,7 +131,7 @@ func TestListSearchFollowsRBACSystemFilterPlaceholder(t *testing.T) {
 		WithArgs(sqlmock.AnyArg(), "%cti.acme%", 20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	apps, total, err := repo.List(context.Background(), []string{"sys-1"}, 1, 20, "cti.acme", "", "", nil, nil, nil, nil, nil, nil, nil, "", true)
+	apps, total, err := repo.List(context.Background(), []string{"sys-1"}, 1, 20, "cti.acme", "", "", nil, nil, nil, nil, nil, nil, nil, nil, true)
 	require.NoError(t, err)
 	assert.Empty(t, apps)
 	assert.Equal(t, 0, total)
@@ -157,11 +157,12 @@ func TestApplicationCertificationClause(t *testing.T) {
 }
 
 func TestApplicationUserDomainClause(t *testing.T) {
-	assert.Equal(t, "", applicationUserDomainClause(""))
-	bound := applicationUserDomainClause(ApplicationUserDomainBound)
+	assert.Equal(t, "", applicationUserDomainClause(nil))
+	assert.Equal(t, "", applicationUserDomainClause([]string{ApplicationUserDomainBound, ApplicationUserDomainUnbound}))
+	bound := applicationUserDomainClause([]string{ApplicationUserDomainBound})
 	assert.True(t, strings.HasPrefix(bound, " AND EXISTS (SELECT 1 FROM jsonb_array_elements("))
 	assert.Contains(t, bound, namedUserDomain)
-	assert.Equal(t, strings.Replace(bound, " AND EXISTS", " AND NOT EXISTS", 1), applicationUserDomainClause(ApplicationUserDomainUnbound))
+	assert.Equal(t, strings.Replace(bound, " AND EXISTS", " AND NOT EXISTS", 1), applicationUserDomainClause([]string{ApplicationUserDomainUnbound}))
 }
 
 func TestListAppliesCertificationAndUserDomainFilters(t *testing.T) {
@@ -172,7 +173,7 @@ func TestListAppliesCertificationAndUserDomainFilters(t *testing.T) {
 		WithArgs(20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	_, _, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, []string{ApplicationCertificationAll}, ApplicationUserDomainBound, true)
+	_, _, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, []string{ApplicationCertificationAll}, []string{ApplicationUserDomainBound}, true)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }

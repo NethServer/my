@@ -65,7 +65,7 @@ func GetApplications(c *gin.Context) {
 		return
 	}
 
-	certifications, userDomain, ok := applicationListFilters(c)
+	certifications, userDomains, ok := applicationListFilters(c)
 	if !ok {
 		return
 	}
@@ -80,7 +80,7 @@ func GetApplications(c *gin.Context) {
 		page, pageSize,
 		search, sortBy, sortDirection,
 		filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses,
-		certifications, userDomain,
+		certifications, userDomains,
 	)
 	if err != nil {
 		logger.Error().
@@ -434,17 +434,19 @@ func GetApplicationTypeSummary(c *gin.Context) {
 // applicationListFilters reads the certification and user_domain filters shared
 // by the applications list and its export. It writes a 400 and returns ok=false
 // on an unknown value.
-func applicationListFilters(c *gin.Context) (certifications []string, userDomain string, ok bool) {
+func applicationListFilters(c *gin.Context) (certifications, userDomains []string, ok bool) {
 	certifications, ok = applicationCertifications(c)
 	if !ok {
-		return nil, "", false
+		return nil, nil, false
 	}
-	userDomain = c.Query("user_domain")
-	if !entities.ValidApplicationUserDomain(userDomain) {
-		c.JSON(http.StatusBadRequest, response.BadRequest("invalid user_domain: use bound or unbound", nil))
-		return nil, "", false
+	userDomains = c.QueryArray("user_domain")
+	for _, userDomain := range userDomains {
+		if !entities.ValidApplicationUserDomain(userDomain) {
+			c.JSON(http.StatusBadRequest, response.BadRequest("invalid user_domain: use bound or unbound", nil))
+			return nil, nil, false
+		}
 	}
-	return certifications, userDomain, true
+	return certifications, userDomains, true
 }
 
 // applicationCertifications reads the repeatable certification filter; none

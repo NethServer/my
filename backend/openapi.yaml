@@ -5130,11 +5130,16 @@ components:
     AppUserDomainFilterParam:
       name: user_domain
       in: query
-      description: "Keeps the applications bound to a user domain (`bound`) or to none (`unbound`), the same test the product license counts use. Omit for both."
+      description: "Keeps the applications bound to a user domain (`bound`) or to none (`unbound`), the same test the product license counts use. Supports multiple values; none or both keep every application."
       required: false
       schema:
-        type: string
-        enum: ["bound", "unbound"]
+        type: array
+        items:
+          type: string
+          enum: ["bound", "unbound"]
+        example: ["bound"]
+      style: form
+      explode: true
 
     ParentOrganizationFilterParam:
       name: parent_organization_id
