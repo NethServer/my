@@ -267,7 +267,7 @@ async function handleCloseGroup(group: SystemSessionGroup) {
           </NeButton>
         </div>
         <!-- update indicator -->
-        <UpdatingSpinner v-if="asyncStatus === 'loading' && state.status !== 'pending'" />
+        <UpdatingSpinner :updating="asyncStatus === 'loading' && state.status !== 'pending'" />
       </div>
       <!-- no data empty state -->
       <NeEmptyState
