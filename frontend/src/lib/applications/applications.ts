@@ -137,8 +137,11 @@ export const DEFAULT_CERTIFICATIONS: ApplicationCertification[] = ['certified']
 export type CertificationIssue =
   'unofficial_image' | 'unofficial_repository' | 'community' | 'third_party'
 
-// whether the application is bound to a user domain
-export type ApplicationUserDomain = 'any' | 'bound' | 'unbound'
+// Whether the application is bound to a user domain. The list shows the bound
+// ones by default; none or both selected means every application.
+export type ApplicationUserDomain = 'bound' | 'unbound'
+
+export const DEFAULT_USER_DOMAINS: ApplicationUserDomain[] = ['bound']
 
 export const isApplicationCertification = (value: unknown): value is ApplicationCertification =>
   value === 'certified' || value === 'uncertified' || value === 'community'
@@ -156,7 +159,10 @@ export const getCertificationParams = (certifications: ApplicationCertification[
 }
 
 export const isApplicationUserDomain = (value: unknown): value is ApplicationUserDomain =>
-  value === 'any' || value === 'bound' || value === 'unbound'
+  value === 'bound' || value === 'unbound'
+
+export const isDefaultUserDomains = (userDomains: ApplicationUserDomain[]) =>
+  userDomains.length === 1 && userDomains[0] === 'bound'
 
 export const getQueryStringParams = (
   pageNum: number,
@@ -170,7 +176,7 @@ export const getQueryStringParams = (
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
   certifications: ApplicationCertification[] = DEFAULT_CERTIFICATIONS,
-  userDomain: ApplicationUserDomain = 'any',
+  userDomains: ApplicationUserDomain[] = [],
 ) => {
   const searchParams = new URLSearchParams({
     // the list shows who an unassigned application is probably meant for
@@ -189,7 +195,7 @@ export const getQueryStringParams = (
     organizationFilter,
     parentOrganizationFilter,
     certifications,
-    userDomain,
+    userDomains,
   )
   return searchParams.toString()
 }
@@ -207,7 +213,7 @@ export const getQueryStringParamsForExport = (
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
   certifications: ApplicationCertification[] = DEFAULT_CERTIFICATIONS,
-  userDomain: ApplicationUserDomain = 'any',
+  userDomains: ApplicationUserDomain[] = [],
 ) => {
   const searchParams = new URLSearchParams({
     format,
@@ -223,7 +229,7 @@ export const getQueryStringParamsForExport = (
     organizationFilter,
     parentOrganizationFilter,
     certifications,
-    userDomain,
+    userDomains,
   )
   return searchParams.toString()
 }
@@ -237,7 +243,7 @@ const appendFilterParams = (
   organizationFilter: string[],
   parentOrganizationFilter: string[],
   certifications: ApplicationCertification[],
-  userDomain: ApplicationUserDomain,
+  userDomains: ApplicationUserDomain[],
 ) => {
   if (textFilter?.trim()) {
     searchParams.append('search', textFilter)
@@ -269,8 +275,9 @@ const appendFilterParams = (
     searchParams.append('certification', certification)
   })
 
-  if (userDomain !== 'any') {
-    searchParams.append('user_domain', userDomain)
+  // none or both selected: no filter
+  if (userDomains.length === 1) {
+    searchParams.append('user_domain', userDomains[0])
   }
 }
 
@@ -310,7 +317,7 @@ export const getApplications = (
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
   certifications: ApplicationCertification[] = DEFAULT_CERTIFICATIONS,
-  userDomain: ApplicationUserDomain = 'any',
+  userDomains: ApplicationUserDomain[] = [],
 ) => {
   const loginStore = useLoginStore()
   const params = getQueryStringParams(
@@ -325,7 +332,7 @@ export const getApplications = (
     sortDescending,
     parentOrganizationFilter,
     certifications,
-    userDomain,
+    userDomains,
   )
 
   return axios
@@ -346,7 +353,7 @@ export const getExport = (
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
   certifications: ApplicationCertification[] = DEFAULT_CERTIFICATIONS,
-  userDomain: ApplicationUserDomain = 'any',
+  userDomains: ApplicationUserDomain[] = [],
 ) => {
   const loginStore = useLoginStore()
   const params = getQueryStringParamsForExport(
@@ -360,7 +367,7 @@ export const getExport = (
     sortDescending,
     parentOrganizationFilter,
     certifications,
-    userDomain,
+    userDomains,
   )
 
   return axios

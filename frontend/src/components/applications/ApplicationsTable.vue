@@ -44,6 +44,7 @@ import {
   getFqdns,
   isCertified,
   isDefaultCertifications,
+  isDefaultUserDomains,
   isUpdateAvailable,
   type Application,
 } from '@/lib/applications/applications'
@@ -78,8 +79,7 @@ const {
   certificationFilter,
   userDomainFilter,
   certifications,
-  userDomain,
-  setUserDomainFilter,
+  userDomains,
   sortBy,
   sortDescending,
   clearFilters,
@@ -135,7 +135,6 @@ const certificationFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
 ])
 
 const userDomainFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
-  { id: 'any', label: t('applications.all_applications') },
   { id: 'bound', label: t('applications.with_user_domain') },
   { id: 'unbound', label: t('applications.without_user_domain') },
 ])
@@ -149,7 +148,7 @@ const isFiltered = computed(() => {
     !!organizationFilter.value.length ||
     !!parentOrganizationFilter.value.length ||
     !isDefaultCertifications(certifications.value) ||
-    userDomain.value !== 'any'
+    !isDefaultUserDomains(userDomains.value)
   )
 })
 
@@ -309,20 +308,18 @@ const goToApplicationDetails = (application: Application) => {
               :clear-search-label="t('ne_dropdown_filter.clear_search')"
               :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
             />
+            <!-- bound to a user domain by default; none selected shows them all -->
             <NeDropdownFilterV2
               v-model="userDomainFilter"
-              kind="radio"
+              kind="checkbox"
               :label="t('applications.user_domain')"
               :options="userDomainFilterOptions"
-              :show-clear-filter="false"
               :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
               :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
               :no-options-label="t('ne_dropdown_filter.no_options')"
               :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
               :clear-search-label="t('ne_dropdown_filter.clear_search')"
-              :custom-action-label="t('ne_dropdown_filter.reset_selection')"
               :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-              @custom-action="setUserDomainFilter('any')"
             />
             <!-- sort dropdown -->
             <NeSortDropdown

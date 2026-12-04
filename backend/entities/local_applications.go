@@ -79,7 +79,7 @@ func ValidApplicationCertification(v string) bool {
 }
 
 func ValidApplicationUserDomain(v string) bool {
-	return v == "" || v == ApplicationUserDomainBound || v == ApplicationUserDomainUnbound
+	return v == ApplicationUserDomainBound || v == ApplicationUserDomainUnbound
 }
 
 // applicationCertificationClause filters "applications a" on any of the given
@@ -117,17 +117,22 @@ func applicationCertificationClause(certifications []string) string {
 }
 
 // applicationUserDomainClause filters "applications a" on being bound to a
-// user domain, the same test the product counts use.
-func applicationUserDomainClause(userDomain string) string {
-	exists := "EXISTS (SELECT 1 FROM " + appUserDomains + " WHERE " + namedUserDomain + ")"
-	switch userDomain {
-	case ApplicationUserDomainBound:
-		return " AND " + exists
-	case ApplicationUserDomainUnbound:
-		return " AND NOT " + exists
-	default:
+// user domain, the same test the product counts use. None or both of the
+// values mean no filter.
+func applicationUserDomainClause(userDomains []string) string {
+	bound, unbound := false, false
+	for _, v := range userDomains {
+		bound = bound || v == ApplicationUserDomainBound
+		unbound = unbound || v == ApplicationUserDomainUnbound
+	}
+	if bound == unbound {
 		return ""
 	}
+	exists := "EXISTS (SELECT 1 FROM " + appUserDomains + " WHERE " + namedUserDomain + ")"
+	if unbound {
+		return " AND NOT " + exists
+	}
+	return " AND " + exists
 }
 
 // applicationSearchCondition is the free-text search over "applications a"
@@ -295,7 +300,7 @@ func (r *LocalApplicationRepository) List(
 	page, pageSize int,
 	search, sortBy, sortDirection string,
 	filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses []string,
-	certifications []string, userDomain string,
+	certifications, userDomains []string,
 	userFacingOnly bool,
 ) ([]*models.Application, int, error) {
 	// nil = owner (no RBAC filter), empty = no access
@@ -321,7 +326,7 @@ func (r *LocalApplicationRepository) List(
 	}
 
 	whereClause += applicationCertificationClause(certifications)
-	whereClause += applicationUserDomainClause(userDomain)
+	whereClause += applicationUserDomainClause(userDomains)
 
 	// Search condition: module id, display name, type, system name and the
 	// FQDNs the module publishes (inventory_data.fqdns, from the NS8

@@ -51,7 +51,7 @@ const {
   organizationFilter,
   parentOrganizationFilter,
   certifications,
-  userDomain,
+  userDomains,
   setCertificationFilter,
   setUserDomainFilter,
   sortBy,
@@ -86,6 +86,8 @@ const showUnassignedAppsNotification = computed(() => {
 
 const showUnassignedApps = () => {
   organizationFilter.value = [{ id: 'no_org', label: t('organizations.no_company') }]
+  // the count behind the notification includes the applications with no user domain
+  setUserDomainFilter([])
 }
 
 // apply the filters requested via query params, then clean the URL
@@ -140,9 +142,9 @@ if (hasOrgQuery || hasParentOrgQuery || hasTypeQuery) {
     setCertificationFilter([certificationQuery])
   }
 
-  if (isApplicationUserDomain(userDomainQuery)) {
-    setUserDomainFilter(userDomainQuery)
-  }
+  // a link opens the list on what it counts: every application, unless it
+  // asks for the ones bound to a user domain or the others
+  setUserDomainFilter(isApplicationUserDomain(userDomainQuery) ? [userDomainQuery] : [])
   router.replace({ query: {} })
 }
 
@@ -184,7 +186,7 @@ async function exportApplications(format: 'pdf' | 'csv') {
       sortDescending.value,
       parentOrganizationFilter.value.map((o) => o.id),
       certifications.value,
-      userDomain.value,
+      userDomains.value,
     )
     const fileName = exportFileName(t('applications.title'), format)
     downloadFile(exportData, fileName, format)

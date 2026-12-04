@@ -4,7 +4,7 @@
 -->
 
 <script setup lang="ts">
-import { NeBadgeV2 } from '@nethesis/vue-components'
+import { NeBadgeV2, NeTooltip } from '@nethesis/vue-components'
 import { computed } from 'vue'
 import { getCertificationIssue, type Application } from '@/lib/applications/applications'
 
@@ -16,7 +16,21 @@ const issue = computed(() => getCertificationIssue(props.application))
 </script>
 
 <template>
-  <NeBadgeV2 v-if="issue" :kind="issue === 'unofficial_image' ? 'amber' : 'gray'" size="xs">
+  <NeTooltip
+    v-if="issue === 'unofficial_image' || issue === 'unofficial_repository'"
+    trigger-event="mouseenter focus"
+    placement="top"
+  >
+    <template #trigger>
+      <NeBadgeV2 :kind="issue === 'unofficial_image' ? 'amber' : 'gray'" size="xs">
+        {{ $t(`applications.${issue}`) }}
+      </NeBadgeV2>
+    </template>
+    <template #content>
+      {{ $t(`applications.${issue}_tooltip`) }}
+    </template>
+  </NeTooltip>
+  <NeBadgeV2 v-else-if="issue" kind="gray" size="xs">
     {{ $t(`applications.${issue}`) }}
   </NeBadgeV2>
 </template>
