@@ -36,6 +36,8 @@ export const ApplicationSchema = v.object({
   name: v.string(),
   display_name: v.string(),
   version: v.string(),
+  // image the module runs, e.g. ghcr.io/nethesis/nethvoice
+  source: v.nullish(v.string()),
   status: v.string(),
   node_id: v.number(),
   node_label: v.optional(v.string()),
@@ -66,6 +68,13 @@ export function getFqdns(application: Pick<Application, 'inventory_data'>): stri
 }
 
 // Whether the NS8 inventory reports a newer version of the module
+// Certified applications have certification level 4 or 5
+// (inventory_data.certification_level), the ones the list shows by default.
+export function isCertified(application: Pick<Application, 'inventory_data'>): boolean {
+  const level = application.inventory_data?.certification_level
+  return level === 4 || level === 5
+}
+
 // (inventory_data.update_available). False when it was never reported.
 export function isUpdateAvailable(application: Pick<Application, 'inventory_data'>): boolean {
   return application.inventory_data?.update_available === true
