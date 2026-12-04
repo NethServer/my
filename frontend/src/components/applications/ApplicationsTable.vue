@@ -28,6 +28,7 @@ import {
   type SortEvent,
   type NeDropdownItem,
   NeDropdownFilterV2,
+  type NeDropdownFilterV2Option,
   NeSortDropdown,
 } from '@nethesis/vue-components'
 import { computed, ref, watch } from 'vue'
@@ -71,6 +72,12 @@ const {
   systemFilter,
   organizationFilter,
   parentOrganizationFilter,
+  certificationFilter,
+  userDomainFilter,
+  certification,
+  userDomain,
+  setCertificationFilter,
+  setUserDomainFilter,
   sortBy,
   sortDescending,
   clearFilters,
@@ -119,6 +126,18 @@ const versionFilterOptions = computed(() => {
   }
 })
 
+const certificationFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
+  { id: 'certified', label: t('applications.certified_only') },
+  { id: 'uncertified', label: t('applications.uncertified_only') },
+  { id: 'all', label: t('applications.all_applications') },
+])
+
+const userDomainFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
+  { id: 'any', label: t('applications.all_applications') },
+  { id: 'bound', label: t('applications.with_user_domain') },
+  { id: 'unbound', label: t('applications.without_user_domain') },
+])
+
 const isFiltered = computed(() => {
   return (
     !!debouncedTextFilter.value ||
@@ -126,7 +145,9 @@ const isFiltered = computed(() => {
     !!versionFilter.value.length ||
     !!systemFilter.value.length ||
     !!organizationFilter.value.length ||
-    !!parentOrganizationFilter.value.length
+    !!parentOrganizationFilter.value.length ||
+    certification.value !== 'certified' ||
+    userDomain.value !== 'any'
   )
 })
 
@@ -272,6 +293,37 @@ const goToApplicationDetails = (application: Application) => {
               v-model="parentOrganizationFilter"
               :organization-types="['distributor', 'reseller']"
               :label="t('organizations.parent_company')"
+            />
+            <!-- certified applications only, unless asked otherwise -->
+            <NeDropdownFilterV2
+              v-model="certificationFilter"
+              kind="radio"
+              :label="t('applications.certification')"
+              :options="certificationFilterOptions"
+              :show-clear-filter="false"
+              :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+              :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
+              :no-options-label="t('ne_dropdown_filter.no_options')"
+              :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
+              :clear-search-label="t('ne_dropdown_filter.clear_search')"
+              :custom-action-label="t('ne_dropdown_filter.reset_selection')"
+              :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+              @custom-action="setCertificationFilter('certified')"
+            />
+            <NeDropdownFilterV2
+              v-model="userDomainFilter"
+              kind="radio"
+              :label="t('applications.user_domain')"
+              :options="userDomainFilterOptions"
+              :show-clear-filter="false"
+              :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+              :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
+              :no-options-label="t('ne_dropdown_filter.no_options')"
+              :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
+              :clear-search-label="t('ne_dropdown_filter.clear_search')"
+              :custom-action-label="t('ne_dropdown_filter.reset_selection')"
+              :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+              @custom-action="setUserDomainFilter('any')"
             />
             <!-- sort dropdown -->
             <NeSortDropdown

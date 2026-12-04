@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 
+	"github.com/nethesis/my/backend/entities"
 	"github.com/nethesis/my/backend/helpers"
 	"github.com/nethesis/my/backend/logger"
 	"github.com/nethesis/my/backend/models"
@@ -64,6 +65,11 @@ func GetApplications(c *gin.Context) {
 		return
 	}
 
+	certification, userDomain, ok := applicationListFilters(c)
+	if !ok {
+		return
+	}
+
 	// Create applications service
 	appsService := local.NewApplicationsService()
 
@@ -74,6 +80,7 @@ func GetApplications(c *gin.Context) {
 		page, pageSize,
 		search, sortBy, sortDirection,
 		filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses,
+		certification, userDomain,
 	)
 	if err != nil {
 		logger.Error().
@@ -420,4 +427,29 @@ func GetApplicationTypeSummary(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.OK("application type summary retrieved successfully", responseData))
+}
+
+// applicationListFilters reads the certification and user_domain filters shared
+// by the applications list and its export. It writes a 400 and returns ok=false
+// on an unknown value.
+func applicationListFilters(c *gin.Context) (certification, userDomain string, ok bool) {
+	certification, ok = applicationCertification(c)
+	if !ok {
+		return "", "", false
+	}
+	userDomain = c.Query("user_domain")
+	if !entities.ValidApplicationUserDomain(userDomain) {
+		c.JSON(http.StatusBadRequest, response.BadRequest("invalid user_domain: use bound or unbound", nil))
+		return "", "", false
+	}
+	return certification, userDomain, true
+}
+
+func applicationCertification(c *gin.Context) (string, bool) {
+	certification := c.DefaultQuery("certification", entities.ApplicationCertificationCertified)
+	if !entities.ValidApplicationCertification(certification) {
+		c.JSON(http.StatusBadRequest, response.BadRequest("invalid certification: use certified, uncertified or all", nil))
+		return "", false
+	}
+	return certification, true
 }

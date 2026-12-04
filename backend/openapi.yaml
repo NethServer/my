@@ -5091,6 +5091,25 @@ components:
       style: form
       explode: true
 
+    AppCertificationFilterParam:
+      name: certification
+      in: query
+      description: "Which applications to keep by certification level: `certified` (level 4 or 5, the default), `uncertified` (any other level, e.g. community modules or custom images) or `all`."
+      required: false
+      schema:
+        type: string
+        enum: ["certified", "uncertified", "all"]
+        default: "certified"
+
+    AppUserDomainFilterParam:
+      name: user_domain
+      in: query
+      description: "Keeps the applications bound to a user domain (`bound`) or to none (`unbound`), the same test the product license counts use. Omit for both."
+      required: false
+      schema:
+        type: string
+        enum: ["bound", "unbound"]
+
     ParentOrganizationFilterParam:
       name: parent_organization_id
       in: query
@@ -17849,6 +17868,8 @@ paths:
         - $ref: '#/components/parameters/IncludeHierarchyParam'
         - $ref: '#/components/parameters/ParentOrganizationFilterParam'
         - $ref: '#/components/parameters/AppStatusFilterParam'
+        - $ref: '#/components/parameters/AppCertificationFilterParam'
+        - $ref: '#/components/parameters/AppUserDomainFilterParam'
       responses:
         '200':
           description: Applications retrieved successfully
@@ -18154,6 +18175,8 @@ paths:
         Systems and organizations dropdowns are populated by the dedicated
         `/api/systems` and `/api/organizations` endpoints, which support search
         and pagination.
+      parameters:
+        - $ref: '#/components/parameters/AppCertificationFilterParam'
       responses:
         '200':
           description: Application filters retrieved successfully
@@ -18421,6 +18444,8 @@ paths:
         - $ref: '#/components/parameters/IncludeHierarchyParam'
         - $ref: '#/components/parameters/ParentOrganizationFilterParam'
         - $ref: '#/components/parameters/AppStatusFilterParam'
+        - $ref: '#/components/parameters/AppCertificationFilterParam'
+        - $ref: '#/components/parameters/AppUserDomainFilterParam'
       responses:
         '200':
           description: Export file generated successfully

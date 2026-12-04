@@ -32,3 +32,51 @@ describe('applications Managed by filter', () => {
     expect(params.has('parent_organization_id')).toBe(false)
   })
 })
+
+describe('applications certification and user domain filters', () => {
+  it('sends them on the list and on the export', () => {
+    const list = parse(
+      getQueryStringParams(
+        1,
+        50,
+        '',
+        ['nethvoice'],
+        [],
+        [],
+        [],
+        'display_name',
+        false,
+        [],
+        'all',
+        'bound',
+      ),
+    )
+    const exported = parse(
+      getQueryStringParamsForExport(
+        'csv',
+        '',
+        ['nethvoice'],
+        [],
+        [],
+        [],
+        'display_name',
+        false,
+        [],
+        'uncertified',
+        'unbound',
+      ),
+    )
+
+    expect(list.get('certification')).toBe('all')
+    expect(list.get('user_domain')).toBe('bound')
+    expect(exported.get('certification')).toBe('uncertified')
+    expect(exported.get('user_domain')).toBe('unbound')
+  })
+
+  it('omits them on the defaults, which the server applies', () => {
+    const params = parse(getQueryStringParams(1, 50, '', [], [], [], [], 'display_name', false))
+
+    expect(params.has('certification')).toBe(false)
+    expect(params.has('user_domain')).toBe(false)
+  })
+})

@@ -34,6 +34,11 @@ func GetApplicationFilters(c *gin.Context) {
 		return
 	}
 
+	certification, ok := applicationCertification(c)
+	if !ok {
+		return
+	}
+
 	appsService := local.NewApplicationsService()
 
 	// Owner can access everything - pass nil to skip RBAC filtering in queries
@@ -60,12 +65,12 @@ func GetApplicationFilters(c *gin.Context) {
 
 	go func() {
 		defer wg.Done()
-		types, errTypes = appsService.GetApplicationTypesWithIDs(allowedSystemIDs)
+		types, errTypes = appsService.GetApplicationTypesWithIDs(allowedSystemIDs, certification)
 	}()
 
 	go func() {
 		defer wg.Done()
-		versions, errVersions = appsService.GetApplicationVersionsWithIDs(allowedSystemIDs)
+		versions, errVersions = appsService.GetApplicationVersionsWithIDs(allowedSystemIDs, certification)
 	}()
 
 	wg.Wait()
