@@ -13,6 +13,8 @@ import ResellerInfoCard from '@/components/resellers/ResellerInfoCard.vue'
 import OrganizationContactsCard from '@/components/organizations/OrganizationContactsCard.vue'
 import LegacySystemsCard from '@/components/systems/LegacySystemsCard.vue'
 import CounterCard from '@/components/common/CounterCard.vue'
+import ProductLicenseCards from '@/components/licenses/ProductLicenseCards.vue'
+import { hasLicenses, type LicensesScope } from '@/lib/licenses'
 import { useResellerStats } from '@/queries/organizations/resellerStats'
 import { faGridOne } from '@nethesis/nethesis-solid-svg-icons'
 import { canReadResellers } from '@/lib/permissions'
@@ -66,6 +68,19 @@ const hierarchyApplicationsRoute = computed(() => {
       parent_organization_id: resellerDetail.value.data.logto_id,
       parent_organization_name: resellerDetail.value.data.name,
     },
+  }
+})
+
+// the licenses of the whole subtree, as the counters above them
+const licensesScope = computed((): LicensesScope | undefined => {
+  if (!resellerDetail.value.data) {
+    return undefined
+  }
+
+  return {
+    organizationId: resellerDetail.value.data.logto_id,
+    organizationName: resellerDetail.value.data.name,
+    hierarchy: true,
   }
 })
 </script>
@@ -134,6 +149,23 @@ const hierarchyApplicationsRoute = computed(() => {
         :icon="faBuilding"
         :loading="resellerStats.status === 'pending'"
         :to="customersRoute"
+      />
+    </div>
+    <!-- licenses: mounted once loaded, so that no card appears and then leaves -->
+    <div
+      v-if="
+        resellerStats.status === 'success' &&
+        hasLicenses(
+          resellerStats.data.products_hierarchy,
+          resellerStats.data.legacy_products_hierarchy,
+        )
+      "
+      class="3xl:grid-cols-4 mt-6 grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2"
+    >
+      <ProductLicenseCards
+        :products="resellerStats.data.products_hierarchy"
+        :legacy-products="resellerStats.data.legacy_products_hierarchy"
+        :scope="licensesScope"
       />
     </div>
   </div>

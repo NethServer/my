@@ -96,7 +96,7 @@ const timezone = computed(() => {
     <div class="mb-4 flex h-10 items-center gap-4">
       <FontAwesomeIcon :icon="faCircleInfo" class="size-5 shrink-0" aria-hidden="true" />
       <NeHeading tag="h6">
-        {{ $t('common.status').toUpperCase() }}
+        {{ $t('common.status') }}
       </NeHeading>
     </div>
     <!-- get system detail error notification -->

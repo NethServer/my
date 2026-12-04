@@ -2,6 +2,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 
 import axios from 'axios'
+import type { ProductCounts } from '@/lib/licenses'
 import { API_URL } from '../config'
 import { useLoginStore } from '@/stores/login'
 import type { Customer } from './customers'
@@ -16,6 +17,7 @@ export interface CustomerStats {
   users_count: number
   systems_count: number
   applications_count: number
+  products: ProductCounts
 }
 
 interface CustomerStatsResponse {

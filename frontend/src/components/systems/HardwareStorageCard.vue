@@ -36,7 +36,7 @@ const mountpoints = computed(() => {
     <div class="mb-4 flex items-center gap-4">
       <FontAwesomeIcon :icon="faHardDrive" class="size-5 shrink-0" aria-hidden="true" />
       <NeHeading tag="h6">
-        {{ $t('system_detail.storage').toUpperCase() }}
+        {{ $t('system_detail.storage') }}
       </NeHeading>
     </div>
     <div class="divide-y divide-gray-200 dark:divide-gray-700">

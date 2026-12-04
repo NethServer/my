@@ -89,28 +89,41 @@ if (route.query.unassigned === 'true') {
 }
 
 // the filters render the label carried by the selection: the links pass the
-// organization name, as it may not be among the options the dropdown loaded
+// organization and type names, as they may not be among the options the
+// dropdowns loaded
 const {
   organization_id: orgId,
   organization_name: orgName,
   parent_organization_id: parentOrgId,
   parent_organization_name: parentOrgName,
+  type,
+  type_name: typeName,
 } = route.query
 
-if (typeof orgId === 'string' && orgId && typeof orgName === 'string' && orgName) {
-  clearFilters()
-  organizationFilter.value = [{ id: orgId, label: orgName }]
-  router.replace({ query: {} })
-}
-
-if (
+const hasOrgQuery = typeof orgId === 'string' && !!orgId && typeof orgName === 'string' && !!orgName
+const hasParentOrgQuery =
   typeof parentOrgId === 'string' &&
-  parentOrgId &&
+  !!parentOrgId &&
   typeof parentOrgName === 'string' &&
-  parentOrgName
-) {
+  !!parentOrgName
+const hasTypeQuery =
+  typeof type === 'string' && !!type && typeof typeName === 'string' && !!typeName
+
+// one link can carry several filters, such as a company and a type
+if (hasOrgQuery || hasParentOrgQuery || hasTypeQuery) {
   clearFilters()
-  parentOrganizationFilter.value = [{ id: parentOrgId, label: parentOrgName }]
+
+  if (hasOrgQuery) {
+    organizationFilter.value = [{ id: orgId, label: orgName }]
+  }
+
+  if (hasParentOrgQuery) {
+    parentOrganizationFilter.value = [{ id: parentOrgId, label: parentOrgName }]
+  }
+
+  if (hasTypeQuery) {
+    typeFilter.value = [{ id: type, label: typeName }]
+  }
   router.replace({ query: {} })
 }
 

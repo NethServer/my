@@ -357,18 +357,21 @@ third_party_apps:
 
 # Sign-in experience configuration (optional)
 sign_in_experience:
-  # Brand colors (hex format)
+  # Brand colors (hex format): sky-700 and sky-500 of the Nebula Design System.
+  # sign-in/default.css repeats them, as Logto recomputes these on the page
   colors:
-    primary_color: "#0069A8"
-    primary_color_dark: "#0087DB"
+    primary_color: "#0369A1"
+    primary_color_dark: "#0EA5E9"
     dark_mode_enabled: true
 
   # Branding assets (relative paths from config file directory)
   branding:
-    logo_path: "sign-in/logo.png"
-    logo_dark_path: "sign-in/logo-dark.png"
+    logo_path: "sign-in/logo.svg"
+    logo_dark_path: "sign-in/logo-dark.svg"
     favicon_path: "sign-in/favicon.ico"
     favicon_dark_path: "sign-in/favicon-dark.ico"
+    background_path: "sign-in/background.svg"
+    background_dark_path: "sign-in/background-dark.svg"
 
   # Custom CSS (relative path from config file directory)
   custom_css_path: "sign-in/default.css"

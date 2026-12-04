@@ -1263,6 +1263,11 @@ func (s *LocalSystemsService) GetTotalsByCreatedByOrganizations(allowedOrgIDs []
 		legacySum = entities.LegacySystemsSum{}
 	}
 
+	products, err := entities.CountProducts(allowedOrgIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get product counts: %w", err)
+	}
+
 	return &models.SystemTotals{
 		Total:           total,
 		Active:          active,
@@ -1270,6 +1275,8 @@ func (s *LocalSystemsService) GetTotalsByCreatedByOrganizations(allowedOrgIDs []
 		Unknown:         unknown,
 		Legacy:          legacySum.Total,
 		TotalWithLegacy: total + legacySum.Total,
+		LegacyProducts:  legacySum.Products,
+		Products:        products,
 	}, nil
 }
 

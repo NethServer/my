@@ -41,7 +41,7 @@ const distribution = computed(() => {
     <div class="mb-4 flex items-center gap-4">
       <FontAwesomeIcon :icon="faCircleInfo" class="size-5 shrink-0" aria-hidden="true" />
       <NeHeading tag="h6">
-        {{ $t('system_detail.general').toUpperCase() }}
+        {{ $t('system_detail.general') }}
       </NeHeading>
     </div>
     <!-- product name and virtualization -->

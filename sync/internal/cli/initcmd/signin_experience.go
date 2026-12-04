@@ -29,19 +29,22 @@ type SignInExperienceFiles struct {
 	FaviconPath     string
 	DarkFaviconPath string
 	BackgroundPath  string
-	CustomCSSPath   string
-	BrandColor      string
-	BrandColorDark  string
+	// the background of the dark theme, for the {{.BackgroundImageDark}} placeholder
+	DarkBackgroundPath string
+	CustomCSSPath      string
+	BrandColor         string
+	BrandColorDark     string
 }
 
 // SignInExperienceAssets represents the processed assets for sign-in experience
 type SignInExperienceAssets struct {
-	Logo        string
-	DarkLogo    string
-	Favicon     string
-	DarkFavicon string
-	Background  string
-	CustomCSS   string
+	Logo           string
+	DarkLogo       string
+	Favicon        string
+	DarkFavicon    string
+	Background     string
+	DarkBackground string
+	CustomCSS      string
 }
 
 // loadFileAsDataURL loads a file and converts it to a data URL
@@ -152,15 +155,23 @@ func LoadSignInExperienceAssets(files SignInExperienceFiles) (*SignInExperienceA
 		return nil, fmt.Errorf("failed to load background image: %w", err)
 	}
 
+	assets.DarkBackground, err = loadFileAsDataURL(files.DarkBackgroundPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load dark background image: %w", err)
+	}
+
 	// Load CSS as text
 	assets.CustomCSS, err = loadTextFile(files.CustomCSSPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load custom CSS: %w", err)
 	}
 
-	// Substitute background image placeholder in CSS
+	// Substitute the background image placeholders in CSS, one for each theme
 	if assets.Background != "" && assets.CustomCSS != "" {
 		assets.CustomCSS = strings.ReplaceAll(assets.CustomCSS, "{{.BackgroundImage}}", assets.Background)
+	}
+	if assets.DarkBackground != "" && assets.CustomCSS != "" {
+		assets.CustomCSS = strings.ReplaceAll(assets.CustomCSS, "{{.BackgroundImageDark}}", assets.DarkBackground)
 	}
 
 	return assets, nil

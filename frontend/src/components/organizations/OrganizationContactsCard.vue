@@ -25,7 +25,7 @@ const { contacts = undefined, loading = false } = defineProps<{
     <div class="mb-4 flex items-center gap-4">
       <FontAwesomeIcon :icon="faAddressCard" class="size-5 shrink-0" aria-hidden="true" />
       <NeHeading tag="h6">
-        {{ $t('organizations.contacts').toUpperCase() }}
+        {{ $t('organizations.contacts') }}
       </NeHeading>
     </div>
     <NeSkeleton v-if="loading" :lines="8" />

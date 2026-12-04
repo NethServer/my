@@ -12,7 +12,7 @@ import {
   faLocationDot,
   faNetworkWired,
   faShield,
-  faStar,
+  faStarOfLife,
   faUsers,
   faWifi,
 } from '@fortawesome/free-solid-svg-icons'
@@ -125,7 +125,7 @@ const getNetworkZoneIcon = (zone: string) => {
     case 'hotspot':
       return faWifi
     default:
-      return faStar
+      return faStarOfLife
   }
 }
 
@@ -169,7 +169,7 @@ const getNetworkZoneForegroundStyle = (zone: string) => {
     <div class="mb-4 flex items-center gap-4">
       <FontAwesomeIcon :icon="faNetworkWired" class="size-5 shrink-0" aria-hidden="true" />
       <NeHeading tag="h6">
-        {{ $t('system_detail.network').toUpperCase() }}
+        {{ $t('system_detail.network') }}
       </NeHeading>
     </div>
     <!-- get latest inventory error notification -->

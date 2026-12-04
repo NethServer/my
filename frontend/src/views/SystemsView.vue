@@ -19,7 +19,7 @@ import { useSystems } from '@/queries/systems/systems'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { getExport, type SystemStatus } from '@/lib/systems/systems'
+import { getExport, getProductName, type SystemStatus } from '@/lib/systems/systems'
 import { downloadFile, exportFileName, getExportLimitError } from '@/lib/common'
 
 const { t } = useI18n()
@@ -55,28 +55,38 @@ const {
   parent_organization_id: parentOrgId,
   parent_organization_name: parentOrgName,
   status,
+  product,
 } = route.query
 
-if (typeof orgId === 'string' && orgId && typeof orgName === 'string' && orgName) {
-  resetFilters()
-  organizationFilter.value = [{ id: orgId, label: orgName }]
-  router.replace({ query: {} })
-}
-
-if (
+const hasOrgQuery = typeof orgId === 'string' && !!orgId && typeof orgName === 'string' && !!orgName
+const hasParentOrgQuery =
   typeof parentOrgId === 'string' &&
-  parentOrgId &&
+  !!parentOrgId &&
   typeof parentOrgName === 'string' &&
-  parentOrgName
-) {
-  resetFilters()
-  parentOrganizationFilter.value = [{ id: parentOrgId, label: parentOrgName }]
-  router.replace({ query: {} })
-}
+  !!parentOrgName
+const hasStatusQuery =
+  typeof status === 'string' && ['active', 'inactive', 'unknown', 'suspended'].includes(status)
+const hasProductQuery = typeof product === 'string' && !!product
 
-if (typeof status === 'string' && ['active', 'inactive', 'unknown', 'suspended'].includes(status)) {
+// one link can carry several filters, such as a company and a product
+if (hasOrgQuery || hasParentOrgQuery || hasStatusQuery || hasProductQuery) {
   resetFilters()
-  statusFilter.value = [{ id: status, label: status }]
+
+  if (hasOrgQuery) {
+    organizationFilter.value = [{ id: orgId, label: orgName }]
+  }
+
+  if (hasParentOrgQuery) {
+    parentOrganizationFilter.value = [{ id: parentOrgId, label: parentOrgName }]
+  }
+
+  if (hasStatusQuery) {
+    statusFilter.value = [{ id: status, label: status }]
+  }
+
+  if (hasProductQuery) {
+    productFilter.value = [{ id: product, label: getProductName(product) }]
+  }
   router.replace({ query: {} })
 }
 

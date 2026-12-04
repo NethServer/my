@@ -2,6 +2,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 
 import axios from 'axios'
+import type { ProductCounts } from '@/lib/licenses'
 import { API_URL } from '../config'
 import { useLoginStore } from '@/stores/login'
 import type { Reseller } from './resellers'
@@ -20,6 +21,8 @@ export interface ResellerStats {
   applications_hierarchy_count: number
   systems_hierarchy_count: number
   legacy_systems_hierarchy_count: number
+  legacy_products_hierarchy: ProductCounts
+  products_hierarchy: ProductCounts
 }
 
 interface ResellerStatsResponse {

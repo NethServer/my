@@ -57,7 +57,8 @@
     "eg_value": "e.g. {value}",
     "data_updated_every_seconds": "Data updated every {seconds} seconds",
     "update_available": "Update available",
-    "network_error": "Network error. Check your connection and reload the page."
+    "network_error": "Network error. Check your connection and reload the page.",
+    "opens_in_new_window": "Opens in a new window"
   },
   "shell": {
     "open_sidebar": "Open sidebar",
@@ -97,7 +98,18 @@
     "title": "Dashboard",
     "hello_user": "Hi {user}",
     "portals_not_available": "Portals not available",
-    "portals_not_available_impersonating_description": "Portals are not available while impersonating another user: they would open with your own account."
+    "portals_not_available_impersonating_description": "Portals are not available while impersonating another user: they would open with your own account.",
+    "overview": "Overview",
+    "licenses": "Licenses",
+    "portals": "Portals"
+  },
+  "licenses": {
+    "product_licenses": "{product} licenses",
+    "product_legacy": "{product} legacy",
+    "nethvoice_tooltip": "One license for each NethVoice application configured with a user domain.",
+    "nethsecurity_tooltip": "One license for each NethSecurity system.",
+    "nethservice_tooltip": "One license for each user domain configured on WebTop, Mail, Roundcube Webmail, Nextcloud or Samba file server.",
+    "legacy_tooltip": "Licenses of the systems still on legacy My Nethesis. You can access information about these systems at {url}."
   },
   "distributors": {
     "title": "Distributors",
@@ -956,7 +968,6 @@
     "active_alerts_description": "View active alerts and monitor ongoing issues for this system.",
     "alert_history_title": "Alert history",
     "alert_history_description": "View resolved alerts for this system.",
-    "date_range_from_to": "From {from} to {to}",
     "viewing_data_for": "Show data for",
     "general": "General",
     "cpu_and_bios": "CPU and BIOS",
@@ -1298,6 +1309,38 @@
     "of": "of",
     "pagination": "Table pagination",
     "show": "Show"
+  },
+  "ne_date_picker": {
+    "select": "Select",
+    "presets": "Presets",
+    "previous_month": "Previous month",
+    "next_month": "Next month",
+    "previous_year": "Previous year",
+    "next_year": "Next year",
+    "previous_years": "Previous years",
+    "next_years": "Next years",
+    "choose_month": "Choose month",
+    "choose_year": "Choose year",
+    "choose_end_date": "Choose end date",
+    "choose_date": "Choose date",
+    "choose_time": "Choose time",
+    "clear": "Clear",
+    "invalid_date": "Enter a valid date",
+    "invalid_range": "Enter a valid start and end date",
+    "invalid_date_time": "Enter a valid date and time",
+    "invalid_time": "Enter a valid time",
+    "unavailable_date": "This date is not available",
+    "unavailable_time": "This time is not available",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "seconds": "Seconds",
+    "day_period": "AM/PM",
+    "increase_hours": "Increase hours",
+    "decrease_hours": "Decrease hours",
+    "increase_minutes": "Increase minutes",
+    "decrease_minutes": "Decrease minutes",
+    "increase_seconds": "Increase seconds",
+    "decrease_seconds": "Decrease seconds"
   },
   "ne_dropdown": {
     "open_menu": "Open menu"

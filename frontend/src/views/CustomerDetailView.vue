@@ -15,11 +15,27 @@ import { useCustomerSystems } from '@/queries/systems/customerSystems'
 import OrganizationSystemsCard from '@/components/organizations/OrganizationSystemsCard.vue'
 import OrganizationApplicationsCard from '@/components/organizations/OrganizationApplicationsCard.vue'
 import { canReadCustomers } from '@/lib/permissions'
+import ProductLicenseCards from '@/components/licenses/ProductLicenseCards.vue'
+import type { LicensesScope } from '@/lib/licenses'
+import { computed } from 'vue'
 
 const { state: customerDetail } = useCustomerDetail()
 const isOwnCompany = useIsOwnCompany()
 const { state: customerStats } = useCustomerStats()
 const { state: customerSystems } = useCustomerSystems()
+
+// the licenses of the customer's own systems and applications
+const licensesScope = computed((): LicensesScope | undefined => {
+  if (!customerDetail.value.data) {
+    return undefined
+  }
+
+  return {
+    organizationId: customerDetail.value.data.logto_id,
+    organizationName: customerDetail.value.data.name,
+    hierarchy: false,
+  }
+})
 </script>
 
 <template>
@@ -68,6 +84,12 @@ const { state: customerSystems } = useCustomerSystems()
       />
       <!-- organization applications -->
       <OrganizationApplicationsCard :organization-name="customerDetail.data?.name" />
+      <!-- licenses: mounted once loaded, so that no card appears and then leaves -->
+      <ProductLicenseCards
+        v-if="customerStats.status === 'success'"
+        :products="customerStats.data.products"
+        :scope="licensesScope"
+      />
     </div>
   </div>
 </template>
