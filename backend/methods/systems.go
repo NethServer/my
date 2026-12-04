@@ -11,8 +11,8 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/url"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -809,33 +809,20 @@ func CheckSystemReachability(c *gin.Context) {
 		return
 	}
 
-	// url is the address to open, reachable or not: the probe runs from this
-	// server, and a system it cannot reach may still open from the admin's own
-	// network. Empty when no address is known yet.
-	candidateURLs := models.UIURLCandidates(system.UIURL, system.Type, system.FQDN)
-	if len(candidateURLs) == 0 {
-		c.JSON(http.StatusOK, response.OK("reachability check completed", gin.H{"reachable": false, "url": ""}))
-		return
+	var facts *models.UIAddressFacts
+	if (system.UIURL == nil || *system.UIURL == "") && system.Type != nil && *system.Type == "nsec" {
+		facts, err = local.NewInventoryService().GetUIAddressFacts(systemID)
+		if err != nil {
+			logger.RequestLogger(c, "systems").Warn().
+				Err(err).
+				Str("system_id", systemID).
+				Msg("Reachability check without inventory addresses")
+		}
 	}
-	openURL := candidateURLs[0]
-	notReachable := gin.H{"reachable": false, "url": openURL}
 
-	// The host is what the appliance reported about itself, or what an admin
-	// typed: a value pointing inside this backend's network would turn the
-	// probe into a port scanner of Render's private services. Such a system is
-	// simply "not reachable", and the dialer below checks again at connect time.
-	parsedURL, err := url.Parse(openURL)
-	if err != nil || parsedURL.Hostname() == "" {
-		c.JSON(http.StatusOK, response.OK("reachability check completed", notReachable))
-		return
-	}
-	if err := rejectNonPublicHost(parsedURL.Hostname()); err != nil {
-		logger.RequestLogger(c, "systems").Warn().
-			Err(err).
-			Str("system_id", systemID).
-			Str("host", parsedURL.Hostname()).
-			Msg("Reachability probe refused: host is not publicly routable")
-		c.JSON(http.StatusOK, response.OK("reachability check completed", notReachable))
+	addresses := models.UIAddresses(system.UIURL, system.Type, system.FQDN, facts)
+	if len(addresses) == 0 {
+		c.JSON(http.StatusOK, response.OK("reachability check completed", models.SystemReachability{Reachable: false, URL: "", Addresses: []models.SystemUIAddress{}}))
 		return
 	}
 
@@ -869,23 +856,60 @@ func CheckSystemReachability(c *gin.Context) {
 		},
 	}
 
-	for _, targetURL := range candidateURLs {
-		if checkURL(c, client, targetURL) {
-			logger.RequestLogger(c, "systems").Debug().
-				Str("system_id", systemID).
-				Str("target_url", targetURL).
-				Msg("System is reachable")
+	// Each address is probed on its own: a URL is the one that answered, or
+	// the first one, to open anyway, since the probe runs from this server and
+	// a system it cannot reach may still open from the admin's own network.
+	results := make([]models.SystemUIAddress, len(addresses))
+	var wg sync.WaitGroup
+	for i, address := range addresses {
+		results[i] = models.SystemUIAddress{
+			URL:       address.URLs[0],
+			Source:    address.Source,
+			Host:      address.Host,
+			Interface: address.Interface,
+		}
+		wg.Add(1)
+		go func(i int, address models.UIAddress) {
+			defer wg.Done()
+			// The host is what the appliance reported about itself, or what an
+			// admin typed: a value pointing inside this backend's network would
+			// turn the probe into a port scanner of Render's private services.
+			if err := rejectNonPublicHost(address.Host); err != nil {
+				logger.RequestLogger(c, "systems").Debug().
+					Err(err).
+					Str("system_id", systemID).
+					Str("host", address.Host).
+					Msg("Reachability probe refused: host is not publicly routable")
+				return
+			}
+			for _, targetURL := range address.URLs {
+				if checkURL(c, client, targetURL) {
+					results[i].URL = targetURL
+					results[i].Reachable = true
+					return
+				}
+			}
+		}(i, address)
+	}
+	wg.Wait()
 
-			c.JSON(http.StatusOK, response.OK("reachability check completed", gin.H{"reachable": true, "url": targetURL}))
-			return
+	result := models.SystemReachability{URL: results[0].URL, Addresses: results}
+	for _, address := range results {
+		if address.Reachable {
+			result.Reachable = true
+			result.URL = address.URL
+			break
 		}
 	}
 
 	logger.RequestLogger(c, "systems").Debug().
 		Str("system_id", systemID).
-		Msg("System is not reachable on any candidate URL")
+		Bool("reachable", result.Reachable).
+		Str("url", result.URL).
+		Int("addresses", len(results)).
+		Msg("Reachability check completed")
 
-	c.JSON(http.StatusOK, response.OK("reachability check completed", notReachable))
+	c.JSON(http.StatusOK, response.OK("reachability check completed", result))
 }
 
 // attachSystemAddons fills the Addons list of the given systems with one batch

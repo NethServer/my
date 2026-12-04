@@ -163,12 +163,23 @@ interface SystemsTotalResponse {
   }
 }
 
+export type SystemUiAddressSource = 'custom' | 'fqdn' | 'public_ip' | 'wan'
+
+export interface SystemUiAddress {
+  url: string
+  source: SystemUiAddressSource
+  host: string
+  interface?: string
+  reachable: boolean
+}
+
 interface SystemReachabilityResponse {
   code: number
   message: string
   data: {
     reachable: boolean
     url: string
+    addresses: SystemUiAddress[]
   }
 }
 

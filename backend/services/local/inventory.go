@@ -13,6 +13,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -344,4 +345,62 @@ func (s *LocalInventoryService) parseJSONValue(value *string) interface{} {
 	}
 
 	return jsonObj
+}
+
+// GetUIAddressFacts reads from the latest inventory of a system where its web
+// interface can be reached. Nil, without an error, when there is no inventory.
+func (s *LocalInventoryService) GetUIAddressFacts(systemID string) (*models.UIAddressFacts, error) {
+	var defaultIPv4 sql.NullString
+	var uiRaw, networksRaw []byte
+	err := s.db.QueryRow(`
+		SELECT data->'facts'->>'default_ipv4',
+		       data->'facts'->'features'->'ui',
+		       data->'facts'->'features'->'network'->'configuration'
+		FROM inventory_records WHERE system_id = $1 ORDER BY timestamp DESC LIMIT 1
+	`, systemID).Scan(&defaultIPv4, &uiRaw, &networksRaw)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the latest inventory: %w", err)
+	}
+	return parseUIAddressFacts(defaultIPv4.String, uiRaw, networksRaw), nil
+}
+
+type inventoryNetwork struct {
+	Props struct {
+		Interface string `json:"interface"`
+		Zone      string `json:"zone"`
+		IPAddr    string `json:"ipaddr"`
+	} `json:"props"`
+}
+
+func parseUIAddressFacts(defaultIPv4 string, uiRaw, networksRaw []byte) *models.UIAddressFacts {
+	facts := &models.UIAddressFacts{DefaultIPv4: defaultIPv4}
+
+	var ui struct {
+		Port9090 *bool `json:"port9090"`
+		Port443  *bool `json:"port443"`
+	}
+	if len(uiRaw) > 0 && json.Unmarshal(uiRaw, &ui) == nil {
+		facts.Port9090, facts.Port443 = ui.Port9090, ui.Port443
+	}
+
+	// the configuration is an object keyed by device name: sort the devices so
+	// that the WANs come in a stable order
+	var networks map[string]inventoryNetwork
+	if len(networksRaw) > 0 && json.Unmarshal(networksRaw, &networks) == nil {
+		devices := make([]string, 0, len(networks))
+		for device := range networks {
+			devices = append(devices, device)
+		}
+		sort.Strings(devices)
+		for _, device := range devices {
+			props := networks[device].Props
+			if props.Zone == "wan" && props.IPAddr != "" {
+				facts.WANs = append(facts.WANs, models.UIWAN{Interface: props.Interface, IP: props.IPAddr})
+			}
+		}
+	}
+	return facts
 }

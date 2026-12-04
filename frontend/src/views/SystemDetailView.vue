@@ -7,6 +7,7 @@
 import {
   NeBadgeV2,
   NeButton,
+  NeDropdown,
   NeHeading,
   NeInlineNotification,
   NeSkeleton,
@@ -15,7 +16,11 @@ import {
   NeTooltip,
 } from '@nethesis/vue-components'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faArrowUpRightFromSquare, faCircleInfo } from '@fortawesome/free-solid-svg-icons'
+import {
+  faArrowUpRightFromSquare,
+  faChevronDown,
+  faCircleInfo,
+} from '@fortawesome/free-solid-svg-icons'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
 import OrganizationLink from '@/components/organizations/OrganizationLink.vue'
 import OrganizationIcon from '@/components/organizations/OrganizationIcon.vue'
@@ -25,7 +30,7 @@ import { useSystemDetail } from '@/queries/systems/systemDetail'
 import { useTabs } from '@/composables/useTabs'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Tab } from '@nethesis/vue-components'
+import type { NeDropdownItem, Tab } from '@nethesis/vue-components'
 import SystemOverviewPanel from '@/components/systems/SystemOverviewPanel.vue'
 import SystemHardwarePanel from '@/components/systems/SystemHardwarePanel.vue'
 import SystemChangeHistoryPanel from '@/components/systems/SystemChangeHistoryPanel.vue'
@@ -34,7 +39,7 @@ import SystemAlertsPanel from '@/components/systems/SystemAlertsPanel.vue'
 import SystemAddonsPanel from '@/components/systems/SystemAddonsPanel.vue'
 import SystemFavoriteToggle from '@/components/systems/SystemFavoriteToggle.vue'
 import { useLatestInventory } from '@/queries/systems/latestInventory'
-import { getDefaultUiUrl, getProductName } from '@/lib/systems/systems'
+import { getDefaultUiUrl, getProductName, type SystemUiAddress } from '@/lib/systems/systems'
 import CreateOrEditSystemDrawer from '@/components/systems/CreateOrEditSystemDrawer.vue'
 import TooltipActionButton from '@/components/common/TooltipActionButton.vue'
 import { useSystemReachability } from '@/queries/systems/systemReachability'
@@ -108,11 +113,43 @@ const openSystemLabel = computed(() => {
     : t('system_detail.open_system')
 })
 
+const openUrl = (url: string) => {
+  window.open(url, '_blank', 'noopener')
+}
+
 const openSystem = () => {
   if (openSystemUrl.value) {
-    window.open(openSystemUrl.value, '_blank', 'noopener')
+    openUrl(openSystemUrl.value)
   }
 }
+
+const getAddressLabel = (address: SystemUiAddress) => {
+  let label = address.host
+  if (address.source === 'fqdn') {
+    label = t('system_detail.address_hostname', { host: address.host })
+  } else if (address.source === 'public_ip') {
+    label = t('system_detail.address_public_ip', { host: address.host })
+  } else if (address.source === 'wan') {
+    label = t('system_detail.address_wan', {
+      host: address.host,
+      interface: address.interface || '',
+    })
+  }
+  return address.reachable ? label : t('system_detail.address_not_reachable', { address: label })
+}
+
+// The other addresses the web interface may answer at, such as each WAN of a
+// MultiWAN firewall: the button opens the first one that answered
+const otherAddressItems = computed((): NeDropdownItem[] => {
+  const addresses = reachabilityState.value.data?.addresses ?? []
+  return addresses
+    .filter((address) => address.url !== openSystemUrl.value)
+    .map((address) => ({
+      id: address.url,
+      label: getAddressLabel(address),
+      action: () => openUrl(address.url),
+    }))
+})
 </script>
 
 <template>
@@ -243,6 +280,21 @@ const openSystem = () => {
           </template>
           {{ openSystemLabel }}
         </NeButton>
+        <NeDropdown
+          v-if="otherAddressItems.length"
+          :items="otherAddressItems"
+          align-to-right
+          :open-menu-aria-label="$t('system_detail.other_addresses')"
+        >
+          <template #button>
+            <NeButton kind="secondary">
+              <template #suffix>
+                <FontAwesomeIcon :icon="faChevronDown" class="size-4" aria-hidden="true" />
+              </template>
+              {{ $t('system_detail.other_addresses') }}
+            </NeButton>
+          </template>
+        </NeDropdown>
       </div>
     </div>
     <!-- no inventory notification -->
