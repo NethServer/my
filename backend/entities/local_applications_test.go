@@ -96,7 +96,7 @@ func TestListOwnerScopeRequiresLiveSystem(t *testing.T) {
 		WithArgs(20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	apps, total, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, ApplicationCertificationCertified, "", true)
+	apps, total, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, nil, "", true)
 	require.NoError(t, err)
 	assert.Empty(t, apps)
 	assert.Equal(t, 0, total)
@@ -114,7 +114,7 @@ func TestListSearchMatchesModuleFQDNsLiterally(t *testing.T) {
 		WithArgs(`%cti\_acme.example.it%`, 20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	apps, total, err := repo.List(context.Background(), nil, 1, 20, "cti_acme.example.it", "", "", nil, nil, nil, nil, nil, nil, ApplicationCertificationCertified, "", true)
+	apps, total, err := repo.List(context.Background(), nil, 1, 20, "cti_acme.example.it", "", "", nil, nil, nil, nil, nil, nil, nil, "", true)
 	require.NoError(t, err)
 	assert.Empty(t, apps)
 	assert.Equal(t, 0, total)
@@ -131,7 +131,7 @@ func TestListSearchFollowsRBACSystemFilterPlaceholder(t *testing.T) {
 		WithArgs(sqlmock.AnyArg(), "%cti.acme%", 20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	apps, total, err := repo.List(context.Background(), []string{"sys-1"}, 1, 20, "cti.acme", "", "", nil, nil, nil, nil, nil, nil, ApplicationCertificationCertified, "", true)
+	apps, total, err := repo.List(context.Background(), []string{"sys-1"}, 1, 20, "cti.acme", "", "", nil, nil, nil, nil, nil, nil, nil, "", true)
 	require.NoError(t, err)
 	assert.Empty(t, apps)
 	assert.Equal(t, 0, total)
@@ -139,12 +139,21 @@ func TestListSearchFollowsRBACSystemFilterPlaceholder(t *testing.T) {
 }
 
 func TestApplicationCertificationClause(t *testing.T) {
-	certified := " AND (a.inventory_data->>'certification_level')::int IN (4, 5)"
-	assert.Equal(t, certified, applicationCertificationClause(ApplicationCertificationCertified))
-	assert.Equal(t, certified, applicationCertificationClause(""), "certified is the default")
-	assert.Equal(t, "", applicationCertificationClause(ApplicationCertificationAll))
-	assert.Equal(t, " AND COALESCE((a.inventory_data->>'certification_level')::int, 0) NOT IN (4, 5)",
-		applicationCertificationClause(ApplicationCertificationUncertified))
+	certified := "(a.inventory_data->>'certification_level')::int IN (4, 5)"
+	ours := "('mail', 'nethvoice', 'nextcloud', 'roundcubemail', 'samba', 'webtop')"
+	uncertified := "(" + notCertifiedApplication + " AND a.instance_of IN " + ours + ")"
+	community := "(" + notCertifiedApplication + " AND a.instance_of NOT IN " + ours + ")"
+
+	assert.Equal(t, " AND "+certified, applicationCertificationClause(nil), "certified is the default")
+	assert.Equal(t, " AND (("+certified+"))", applicationCertificationClause([]string{ApplicationCertificationCertified}))
+	assert.Equal(t, " AND ("+uncertified+")", applicationCertificationClause([]string{ApplicationCertificationUncertified}))
+	assert.Equal(t, " AND ("+uncertified+" OR "+community+")",
+		applicationCertificationClause([]string{ApplicationCertificationCommunity, ApplicationCertificationUncertified}))
+	assert.Equal(t, "", applicationCertificationClause([]string{ApplicationCertificationAll}))
+	assert.Equal(t, "", applicationCertificationClause([]string{ApplicationCertificationCertified, ApplicationCertificationAll}))
+	assert.Equal(t, "", applicationCertificationClause([]string{
+		ApplicationCertificationCertified, ApplicationCertificationUncertified, ApplicationCertificationCommunity,
+	}))
 }
 
 func TestApplicationUserDomainClause(t *testing.T) {
@@ -163,7 +172,7 @@ func TestListAppliesCertificationAndUserDomainFilters(t *testing.T) {
 		WithArgs(20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	_, _, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, ApplicationCertificationAll, ApplicationUserDomainBound, true)
+	_, _, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, []string{ApplicationCertificationAll}, ApplicationUserDomainBound, true)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }

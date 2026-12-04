@@ -10,6 +10,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -41,12 +42,27 @@ const applicationOnLiveSystem = "EXISTS (SELECT 1 FROM systems s2 WHERE s2.id = 
 const certifiedApplication = "a.deleted_at IS NULL AND a.is_user_facing = TRUE AND (a.inventory_data->>'certification_level')::int IN (4, 5)"
 
 // Values of the certification filter of the applications views. The certified
-// ones (certification_level 4 or 5) are the default everywhere.
+// ones (certification_level 4 or 5) are the default everywhere; among the
+// others, uncertified are the applications of our products and community the
+// rest, from the community or a third-party repository.
 const (
 	ApplicationCertificationCertified   = "certified"
 	ApplicationCertificationUncertified = "uncertified"
+	ApplicationCertificationCommunity   = "community"
 	ApplicationCertificationAll         = "all"
 )
+
+const notCertifiedApplication = "COALESCE((a.inventory_data->>'certification_level')::int, 0) NOT IN (4, 5)"
+
+// ourApplications is the SQL list of the applications of our products.
+var ourApplications = func() string {
+	names := make([]string, 0, len(models.OfficialApplicationImages))
+	for name := range models.OfficialApplicationImages {
+		names = append(names, "'"+name+"'")
+	}
+	sort.Strings(names)
+	return "(" + strings.Join(names, ", ") + ")"
+}()
 
 // Values of the user domain filter of the applications list.
 const (
@@ -55,24 +71,49 @@ const (
 )
 
 func ValidApplicationCertification(v string) bool {
-	return v == ApplicationCertificationCertified || v == ApplicationCertificationUncertified || v == ApplicationCertificationAll
+	switch v {
+	case ApplicationCertificationCertified, ApplicationCertificationUncertified, ApplicationCertificationCommunity, ApplicationCertificationAll:
+		return true
+	}
+	return false
 }
 
 func ValidApplicationUserDomain(v string) bool {
 	return v == "" || v == ApplicationUserDomainBound || v == ApplicationUserDomainUnbound
 }
 
-// applicationCertificationClause filters "applications a"; anything but
-// uncertified and all means certified.
-func applicationCertificationClause(certification string) string {
-	switch certification {
-	case ApplicationCertificationAll:
-		return ""
-	case ApplicationCertificationUncertified:
-		return " AND COALESCE((a.inventory_data->>'certification_level')::int, 0) NOT IN (4, 5)"
-	default:
-		return " AND (a.inventory_data->>'certification_level')::int IN (4, 5)"
+// applicationCertificationClause filters "applications a" on any of the given
+// certifications: none means certified, all (or the three of them) no filter.
+func applicationCertificationClause(certifications []string) string {
+	certified := "(a.inventory_data->>'certification_level')::int IN (4, 5)"
+	if len(certifications) == 0 {
+		return " AND " + certified
 	}
+
+	conditions := map[string]string{
+		ApplicationCertificationCertified:   certified,
+		ApplicationCertificationUncertified: notCertifiedApplication + " AND a.instance_of IN " + ourApplications,
+		ApplicationCertificationCommunity:   notCertifiedApplication + " AND a.instance_of NOT IN " + ourApplications,
+	}
+	var parts []string
+	for _, name := range []string{ApplicationCertificationCertified, ApplicationCertificationUncertified, ApplicationCertificationCommunity} {
+		for _, c := range certifications {
+			if c == ApplicationCertificationAll {
+				return ""
+			}
+			if c == name {
+				parts = append(parts, "("+conditions[name]+")")
+				break
+			}
+		}
+	}
+	if len(parts) == 0 {
+		return " AND " + certified
+	}
+	if len(parts) == len(conditions) {
+		return ""
+	}
+	return " AND (" + strings.Join(parts, " OR ") + ")"
 }
 
 // applicationUserDomainClause filters "applications a" on being bound to a
@@ -254,7 +295,7 @@ func (r *LocalApplicationRepository) List(
 	page, pageSize int,
 	search, sortBy, sortDirection string,
 	filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses []string,
-	certification, userDomain string,
+	certifications []string, userDomain string,
 	userFacingOnly bool,
 ) ([]*models.Application, int, error) {
 	// nil = owner (no RBAC filter), empty = no access
@@ -279,7 +320,7 @@ func (r *LocalApplicationRepository) List(
 		whereClause += " AND a.is_user_facing = TRUE"
 	}
 
-	whereClause += applicationCertificationClause(certification)
+	whereClause += applicationCertificationClause(certifications)
 	whereClause += applicationUserDomainClause(userDomain)
 
 	// Search condition: module id, display name, type, system name and the
@@ -792,7 +833,7 @@ func (r *LocalApplicationRepository) GetTrend(allowedSystemIDs []string, period 
 }
 
 // GetDistinctTypes returns distinct application types with is_user_facing from database
-func (r *LocalApplicationRepository) GetDistinctTypes(allowedSystemIDs []string, userFacingOnly bool, certification string) ([]models.ApplicationType, error) {
+func (r *LocalApplicationRepository) GetDistinctTypes(allowedSystemIDs []string, userFacingOnly bool, certifications []string) ([]models.ApplicationType, error) {
 	// nil = owner (no filter), empty = no access
 	if allowedSystemIDs != nil && len(allowedSystemIDs) == 0 {
 		return []models.ApplicationType{}, nil
@@ -803,7 +844,7 @@ func (r *LocalApplicationRepository) GetDistinctTypes(allowedSystemIDs []string,
 		userFacingClause = " AND is_user_facing = TRUE"
 	}
 
-	certLevelClause := applicationCertificationClause(certification)
+	certLevelClause := applicationCertificationClause(certifications)
 
 	systemClause := ""
 	var args []interface{}
@@ -851,7 +892,7 @@ type ApplicationVersionGroup struct {
 }
 
 // GetDistinctVersions returns distinct application versions grouped by instance_of
-func (r *LocalApplicationRepository) GetDistinctVersions(allowedSystemIDs []string, userFacingOnly bool, certification string) (map[string]ApplicationVersionGroup, error) {
+func (r *LocalApplicationRepository) GetDistinctVersions(allowedSystemIDs []string, userFacingOnly bool, certifications []string) (map[string]ApplicationVersionGroup, error) {
 	// nil = owner (no filter), empty = no access
 	if allowedSystemIDs != nil && len(allowedSystemIDs) == 0 {
 		return map[string]ApplicationVersionGroup{}, nil
@@ -862,7 +903,7 @@ func (r *LocalApplicationRepository) GetDistinctVersions(allowedSystemIDs []stri
 		userFacingClause = " AND is_user_facing = TRUE"
 	}
 
-	certLevelClause := applicationCertificationClause(certification)
+	certLevelClause := applicationCertificationClause(certifications)
 
 	systemClause := ""
 	var args []interface{}

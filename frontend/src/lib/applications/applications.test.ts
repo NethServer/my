@@ -51,7 +51,7 @@ describe('applications certification and user domain filters', () => {
         'display_name',
         false,
         [],
-        'all',
+        ['uncertified', 'community'],
         'bound',
       ),
     )
@@ -66,14 +66,14 @@ describe('applications certification and user domain filters', () => {
         'display_name',
         false,
         [],
-        'uncertified',
+        ['community'],
         'unbound',
       ),
     )
 
-    expect(list.get('certification')).toBe('all')
+    expect(list.getAll('certification')).toEqual(['uncertified', 'community'])
     expect(list.get('user_domain')).toBe('bound')
-    expect(exported.get('certification')).toBe('uncertified')
+    expect(exported.getAll('certification')).toEqual(['community'])
     expect(exported.get('user_domain')).toBe('unbound')
   })
 
@@ -83,35 +83,24 @@ describe('applications certification and user domain filters', () => {
     expect(params.has('certification')).toBe(false)
     expect(params.has('user_domain')).toBe(false)
   })
+
+  it('asks for every application when no certification is selected', () => {
+    const params = parse(
+      getQueryStringParams(1, 50, '', [], [], [], [], 'display_name', false, [], []),
+    )
+
+    expect(params.getAll('certification')).toEqual(['all'])
+  })
 })
 
 describe('getCertificationIssue', () => {
-  const app = (instance_of: string, source: string, level: number) => ({
-    instance_of,
-    source,
-    inventory_data: { certification_level: level },
+  it('is undefined for certified applications and when the backend sends none', () => {
+    expect(getCertificationIssue({ certification: 'certified' })).toBeUndefined()
+    expect(getCertificationIssue({})).toBeUndefined()
   })
 
-  it('is undefined for certified applications', () => {
-    expect(getCertificationIssue(app('nethvoice', 'ghcr.io/nethesis/nethvoice', 5))).toBeUndefined()
-  })
-
-  it('tells the official image installed from another repository', () => {
-    expect(getCertificationIssue(app('nethvoice', 'ghcr.io/nethesis/nethvoice', 1))).toBe(
-      'unofficial_repository',
-    )
-  })
-
-  it('tells any other image, test builds under our namespace included', () => {
-    expect(getCertificationIssue(app('nethvoice', 'ghcr.io/someone/nethvoice', 1))).toBe(
-      'unofficial_image',
-    )
-    expect(getCertificationIssue(app('nethvoice', 'ghcr.io/nethesis/ghsa-pjp3/nethvoice', 1))).toBe(
-      'unofficial_image',
-    )
-  })
-
-  it('is undefined for applications of other products', () => {
-    expect(getCertificationIssue(app('collabora', 'ghcr.io/someone/collabora', 1))).toBeUndefined()
+  it('is the case the backend classified the application in', () => {
+    expect(getCertificationIssue({ certification: 'unofficial_image' })).toBe('unofficial_image')
+    expect(getCertificationIssue({ certification: 'third_party' })).toBe('third_party')
   })
 })

@@ -45,6 +45,9 @@ type Application struct {
 	RebrandingEnabled bool    `json:"rebranding_enabled"`
 	RebrandingOrgID   *string `json:"rebranding_org_id,omitempty"`
 
+	// One of the ApplicationCertification* values (populated by handler)
+	Certification string `json:"certification"`
+
 	// Customer the unassigned application is probably meant for (populated on
 	// request by the list handler, see SuggestOrganizations)
 	SuggestedOrganization *SuggestedOrganization `json:"suggested_organization,omitempty"`
@@ -119,6 +122,7 @@ type ApplicationListItem struct {
 	Organization    *OrganizationSummary `json:"organization,omitempty"`
 	CreatedAt       time.Time            `json:"created_at"`
 	LastInventoryAt *time.Time           `json:"last_inventory_at"`
+	Certification   string               `json:"certification"`
 
 	// Rebranding info (populated by handler)
 	RebrandingEnabled bool    `json:"rebranding_enabled"`
@@ -167,6 +171,56 @@ type ApplicationType struct {
 	InstanceOf string `json:"instance_of"`
 	Name       string `json:"name"`
 	Count      int64  `json:"count"`
+}
+
+// Certification of an application, from the level its cluster reports
+// (inventory_data.certification_level) and the image it runs.
+const (
+	// level 4 or 5: an official module from the official repository
+	ApplicationCertificationCertified = "certified"
+	// one of our products running another image than the one it is released with
+	ApplicationCertificationUnofficialImage = "unofficial_image"
+	// one of our products on its official image, installed from another repository
+	ApplicationCertificationUnofficialRepository = "unofficial_repository"
+	// any other application from the community repository (level 2)
+	ApplicationCertificationCommunity = "community"
+	// any other application from a third-party repository
+	ApplicationCertificationThirdParty = "third_party"
+)
+
+// OfficialApplicationImages maps the applications of our products to the image
+// they are released with.
+var OfficialApplicationImages = map[string]string{
+	"nethvoice":     "ghcr.io/nethesis/nethvoice",
+	"webtop":        "ghcr.io/nethserver/webtop",
+	"mail":          "ghcr.io/nethserver/mail",
+	"roundcubemail": "ghcr.io/nethserver/roundcubemail",
+	"nextcloud":     "ghcr.io/nethserver/nextcloud",
+	"samba":         "ghcr.io/nethserver/samba",
+}
+
+// CertificationStatus classifies the application into one of the
+// ApplicationCertification* values.
+func (a *Application) CertificationStatus() string {
+	var data struct {
+		Level int `json:"certification_level"`
+	}
+	if len(a.InventoryData) > 0 {
+		_ = json.Unmarshal(a.InventoryData, &data)
+	}
+	if data.Level == 4 || data.Level == 5 {
+		return ApplicationCertificationCertified
+	}
+	if official, ours := OfficialApplicationImages[a.InstanceOf]; ours {
+		if a.Source != nil && *a.Source == official {
+			return ApplicationCertificationUnofficialRepository
+		}
+		return ApplicationCertificationUnofficialImage
+	}
+	if data.Level == 2 {
+		return ApplicationCertificationCommunity
+	}
+	return ApplicationCertificationThirdParty
 }
 
 // GetEffectiveDisplayName returns the display name or falls back to module_id
@@ -257,6 +311,7 @@ func (a *Application) ToListItem() *ApplicationListItem {
 		Organization:      a.Organization,
 		CreatedAt:         a.CreatedAt,
 		LastInventoryAt:   a.LastInventoryAt,
+		Certification:     a.CertificationStatus(),
 		RebrandingEnabled: a.RebrandingEnabled,
 		RebrandingOrgID:   a.RebrandingOrgID,
 

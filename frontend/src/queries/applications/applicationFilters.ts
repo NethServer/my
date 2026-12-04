@@ -11,14 +11,14 @@ import { useApplications } from './applications'
 
 export const useApplicationFilters = defineQuery(() => {
   const loginStore = useLoginStore()
-  const { certification } = useApplications()
+  const { certifications } = useApplications()
 
   const { state, asyncStatus, ...rest } = useQuery({
-    key: () => [APPLICATION_FILTERS_KEY, certification.value],
+    key: () => [APPLICATION_FILTERS_KEY, certifications.value],
     enabled: () => !!loginStore.jwtToken,
     // keep the current options while the ones of another certification load
     placeholderData: (previousData) => previousData,
-    query: () => getApplicationFilters(certification.value),
+    query: () => getApplicationFilters(certifications.value),
   })
 
   return {

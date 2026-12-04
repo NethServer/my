@@ -73,7 +73,7 @@ func ExportApplications(c *gin.Context) {
 		return
 	}
 
-	certification, userDomain, ok := applicationListFilters(c)
+	certifications, userDomain, ok := applicationListFilters(c)
 	if !ok {
 		return
 	}
@@ -90,7 +90,7 @@ func ExportApplications(c *gin.Context) {
 		1, MaxApplicationsExportLimit,
 		search, sortBy, sortDirection,
 		filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses,
-		certification, userDomain,
+		certifications, userDomain,
 	)
 	if err != nil {
 		logger.Error().

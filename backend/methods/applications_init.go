@@ -34,7 +34,7 @@ func GetApplicationFilters(c *gin.Context) {
 		return
 	}
 
-	certification, ok := applicationCertification(c)
+	certifications, ok := applicationCertifications(c)
 	if !ok {
 		return
 	}
@@ -65,12 +65,12 @@ func GetApplicationFilters(c *gin.Context) {
 
 	go func() {
 		defer wg.Done()
-		types, errTypes = appsService.GetApplicationTypesWithIDs(allowedSystemIDs, certification)
+		types, errTypes = appsService.GetApplicationTypesWithIDs(allowedSystemIDs, certifications)
 	}()
 
 	go func() {
 		defer wg.Done()
-		versions, errVersions = appsService.GetApplicationVersionsWithIDs(allowedSystemIDs, certification)
+		versions, errVersions = appsService.GetApplicationVersionsWithIDs(allowedSystemIDs, certifications)
 	}()
 
 	wg.Wait()

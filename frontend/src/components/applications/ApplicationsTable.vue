@@ -43,6 +43,7 @@ import {
   getDisplayName,
   getFqdns,
   isCertified,
+  isDefaultCertifications,
   isUpdateAvailable,
   type Application,
 } from '@/lib/applications/applications'
@@ -76,9 +77,8 @@ const {
   parentOrganizationFilter,
   certificationFilter,
   userDomainFilter,
-  certification,
+  certifications,
   userDomain,
-  setCertificationFilter,
   setUserDomainFilter,
   sortBy,
   sortDescending,
@@ -129,9 +129,9 @@ const versionFilterOptions = computed(() => {
 })
 
 const certificationFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
-  { id: 'certified', label: t('applications.certified_only') },
-  { id: 'uncertified', label: t('applications.uncertified_only') },
-  { id: 'all', label: t('applications.all_applications') },
+  { id: 'certified', label: t('applications.certified_applications') },
+  { id: 'uncertified', label: t('applications.uncertified_applications') },
+  { id: 'community', label: t('applications.community_applications') },
 ])
 
 const userDomainFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
@@ -148,7 +148,7 @@ const isFiltered = computed(() => {
     !!systemFilter.value.length ||
     !!organizationFilter.value.length ||
     !!parentOrganizationFilter.value.length ||
-    certification.value !== 'certified' ||
+    !isDefaultCertifications(certifications.value) ||
     userDomain.value !== 'any'
   )
 })
@@ -296,21 +296,18 @@ const goToApplicationDetails = (application: Application) => {
               :organization-types="['distributor', 'reseller']"
               :label="t('organizations.parent_company')"
             />
-            <!-- certified applications only, unless asked otherwise -->
+            <!-- certified applications only by default; none selected shows them all -->
             <NeDropdownFilterV2
               v-model="certificationFilter"
-              kind="radio"
+              kind="checkbox"
               :label="t('applications.certification')"
               :options="certificationFilterOptions"
-              :show-clear-filter="false"
               :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
               :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
               :no-options-label="t('ne_dropdown_filter.no_options')"
               :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
               :clear-search-label="t('ne_dropdown_filter.clear_search')"
-              :custom-action-label="t('ne_dropdown_filter.reset_selection')"
               :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-              @custom-action="setCertificationFilter('certified')"
             />
             <NeDropdownFilterV2
               v-model="userDomainFilter"
