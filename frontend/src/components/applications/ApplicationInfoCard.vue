@@ -26,6 +26,7 @@ import {
 } from '@/lib/applications/applications'
 import ClickToCopy from '@/components/common/ClickToCopy.vue'
 import ApplicationLogo from '@/components/applications/ApplicationLogo.vue'
+import CertificationIssueBadge from '@/components/applications/CertificationIssueBadge.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { canManageApplications } from '@/lib/permissions'
@@ -128,11 +129,14 @@ function getKebabMenuItems() {
             {{ $t('applications.certification') }}
           </template>
           <template #data>
-            {{
-              isCertified(applicationDetail.data)
-                ? $t('applications.certified')
-                : $t('applications.not_certified')
-            }}
+            <div class="flex flex-wrap items-center gap-2">
+              {{
+                isCertified(applicationDetail.data)
+                  ? $t('applications.certified')
+                  : $t('applications.not_certified')
+              }}
+              <CertificationIssueBadge :application="applicationDetail.data" />
+            </div>
           </template>
         </DataItem>
         <DataItem v-if="applicationDetail.data.source">

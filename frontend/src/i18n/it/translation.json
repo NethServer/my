@@ -944,6 +944,8 @@
     "certified": "Certificata",
     "not_certified": "Non certificata",
     "image": "Immagine",
+    "unofficial_image": "Immagine non ufficiale",
+    "unofficial_repository": "Repository non ufficiale",
     "certified_only": "Solo certificate",
     "uncertified_only": "Solo non certificate",
     "all_applications": "Tutte le applicazioni",

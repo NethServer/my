@@ -1026,6 +1026,8 @@
     "certified": "Certified",
     "not_certified": "Not certified",
     "image": "Image",
+    "unofficial_image": "Unofficial image",
+    "unofficial_repository": "Unofficial repository",
     "certified_only": "Certified only",
     "uncertified_only": "Not certified only",
     "all_applications": "All applications",

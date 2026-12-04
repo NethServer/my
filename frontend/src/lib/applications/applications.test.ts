@@ -1,7 +1,11 @@
 //  Copyright (C) 2026 Nethesis S.r.l.
 //  SPDX-License-Identifier: GPL-3.0-or-later
 
-import { getQueryStringParams, getQueryStringParamsForExport } from './applications'
+import {
+  getCertificationIssue,
+  getQueryStringParams,
+  getQueryStringParamsForExport,
+} from './applications'
 import { expect, it, describe } from 'vitest'
 
 const parse = (queryString: string) => new URLSearchParams(queryString)
@@ -78,5 +82,36 @@ describe('applications certification and user domain filters', () => {
 
     expect(params.has('certification')).toBe(false)
     expect(params.has('user_domain')).toBe(false)
+  })
+})
+
+describe('getCertificationIssue', () => {
+  const app = (instance_of: string, source: string, level: number) => ({
+    instance_of,
+    source,
+    inventory_data: { certification_level: level },
+  })
+
+  it('is undefined for certified applications', () => {
+    expect(getCertificationIssue(app('nethvoice', 'ghcr.io/nethesis/nethvoice', 5))).toBeUndefined()
+  })
+
+  it('tells the official image installed from another repository', () => {
+    expect(getCertificationIssue(app('nethvoice', 'ghcr.io/nethesis/nethvoice', 1))).toBe(
+      'unofficial_repository',
+    )
+  })
+
+  it('tells any other image, test builds under our namespace included', () => {
+    expect(getCertificationIssue(app('nethvoice', 'ghcr.io/someone/nethvoice', 1))).toBe(
+      'unofficial_image',
+    )
+    expect(getCertificationIssue(app('nethvoice', 'ghcr.io/nethesis/ghsa-pjp3/nethvoice', 1))).toBe(
+      'unofficial_image',
+    )
+  })
+
+  it('is undefined for applications of other products', () => {
+    expect(getCertificationIssue(app('collabora', 'ghcr.io/someone/collabora', 1))).toBeUndefined()
   })
 })
