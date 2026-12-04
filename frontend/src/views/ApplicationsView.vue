@@ -7,6 +7,8 @@
 import ApplicationsTable from '@/components/applications/ApplicationsTable.vue'
 import {
   getExport,
+  isApplicationCertification,
+  isApplicationUserDomain,
   saveShowUnassignedAppsNotificationToStorage,
   SHOW_UNASSIGNED_APPS_NOTIFICATION,
 } from '@/lib/applications/applications'
@@ -48,6 +50,10 @@ const {
   systemFilter,
   organizationFilter,
   parentOrganizationFilter,
+  certification,
+  userDomain,
+  setCertificationFilter,
+  setUserDomainFilter,
   sortBy,
   sortDescending,
   clearFilters,
@@ -98,6 +104,8 @@ const {
   parent_organization_name: parentOrgName,
   type,
   type_name: typeName,
+  certification: certificationQuery,
+  user_domain: userDomainQuery,
 } = route.query
 
 const hasOrgQuery = typeof orgId === 'string' && !!orgId && typeof orgName === 'string' && !!orgName
@@ -123,6 +131,14 @@ if (hasOrgQuery || hasParentOrgQuery || hasTypeQuery) {
 
   if (hasTypeQuery) {
     typeFilter.value = [{ id: type, label: typeName }]
+  }
+
+  if (isApplicationCertification(certificationQuery)) {
+    setCertificationFilter(certificationQuery)
+  }
+
+  if (isApplicationUserDomain(userDomainQuery)) {
+    setUserDomainFilter(userDomainQuery)
   }
   router.replace({ query: {} })
 }
@@ -164,6 +180,8 @@ async function exportApplications(format: 'pdf' | 'csv') {
       sortBy.value,
       sortDescending.value,
       parentOrganizationFilter.value.map((o) => o.id),
+      certification.value,
+      userDomain.value,
     )
     const fileName = exportFileName(t('applications.title'), format)
     downloadFile(exportData, fileName, format)

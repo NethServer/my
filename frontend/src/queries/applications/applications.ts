@@ -6,13 +6,17 @@ import { DEFAULT_PAGE_SIZE, loadPageSizeFromStorage } from '@/lib/tablePageSize'
 import { useLoginStore } from '@/stores/login'
 import { defineQuery, useQuery } from '@pinia/colada'
 import { useDebounceFn } from '@vueuse/core'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { NeDropdownFilterV2Option } from '@nethesis/vue-components'
 import {
   APPLICATIONS_KEY,
   APPLICATIONS_TABLE_ID,
   getApplications,
+  isApplicationCertification,
+  isApplicationUserDomain,
   type Application,
+  type ApplicationCertification,
+  type ApplicationUserDomain,
 } from '@/lib/applications/applications'
 
 export const useApplications = defineQuery(() => {
@@ -28,6 +32,19 @@ export const useApplications = defineQuery(() => {
   // "Managed by": the applications whose company sits anywhere in the subtree
   // of these organizations (ANDed with organizationFilter)
   const parentOrganizationFilter = ref<NeDropdownFilterV2Option[]>([])
+  // single choice filters: the label shown comes from the options of the table
+  const certificationFilter = ref<NeDropdownFilterV2Option[]>([
+    { id: 'certified', label: 'certified' },
+  ])
+  const userDomainFilter = ref<NeDropdownFilterV2Option[]>([{ id: 'any', label: 'any' }])
+  const certification = computed<ApplicationCertification>(() => {
+    const id = certificationFilter.value[0]?.id
+    return isApplicationCertification(id) ? id : 'certified'
+  })
+  const userDomain = computed<ApplicationUserDomain>(() => {
+    const id = userDomainFilter.value[0]?.id
+    return isApplicationUserDomain(id) ? id : 'any'
+  })
   const sortBy = ref<keyof Application>('display_name')
   const sortDescending = ref(false)
 
@@ -43,6 +60,8 @@ export const useApplications = defineQuery(() => {
         systemFilter: systemFilter.value.map((o) => o.id),
         organizationFilter: organizationFilter.value.map((o) => o.id),
         parentOrganizationFilter: parentOrganizationFilter.value.map((o) => o.id),
+        certification: certification.value,
+        userDomain: userDomain.value,
         sortBy: sortBy.value,
         sortDirection: sortDescending.value,
       },
@@ -63,6 +82,8 @@ export const useApplications = defineQuery(() => {
         sortBy.value,
         sortDescending.value,
         parentOrganizationFilter.value.map((o) => o.id),
+        certification.value,
+        userDomain.value,
       ),
   })
 
@@ -139,6 +160,19 @@ export const useApplications = defineQuery(() => {
     },
   )
 
+  // reset to first page when the certification or user domain filter changes
+  watch([certification, userDomain], () => {
+    pageNum.value = 1
+  })
+
+  const setCertificationFilter = (value: ApplicationCertification) => {
+    certificationFilter.value = [{ id: value, label: value }]
+  }
+
+  const setUserDomainFilter = (value: ApplicationUserDomain) => {
+    userDomainFilter.value = [{ id: value, label: value }]
+  }
+
   const clearFilters = () => {
     textFilter.value = ''
     typeFilter.value = []
@@ -146,6 +180,8 @@ export const useApplications = defineQuery(() => {
     systemFilter.value = []
     organizationFilter.value = []
     parentOrganizationFilter.value = []
+    setCertificationFilter('certified')
+    setUserDomainFilter('any')
   }
 
   return {
@@ -160,6 +196,12 @@ export const useApplications = defineQuery(() => {
     systemFilter,
     organizationFilter,
     parentOrganizationFilter,
+    certificationFilter,
+    userDomainFilter,
+    certification,
+    userDomain,
+    setCertificationFilter,
+    setUserDomainFilter,
     debouncedTextFilter,
     sortBy,
     sortDescending,

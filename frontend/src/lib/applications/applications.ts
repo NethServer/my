@@ -101,6 +101,18 @@ interface ApplicationsTotalResponse {
   }
 }
 
+// certified: certification level 4 or 5, what the list shows by default
+export type ApplicationCertification = 'certified' | 'uncertified' | 'all'
+
+// whether the application is bound to a user domain
+export type ApplicationUserDomain = 'any' | 'bound' | 'unbound'
+
+export const isApplicationCertification = (value: unknown): value is ApplicationCertification =>
+  value === 'certified' || value === 'uncertified' || value === 'all'
+
+export const isApplicationUserDomain = (value: unknown): value is ApplicationUserDomain =>
+  value === 'any' || value === 'bound' || value === 'unbound'
+
 export const getQueryStringParams = (
   pageNum: number,
   pageSize: number,
@@ -112,6 +124,8 @@ export const getQueryStringParams = (
   sortBy: string | null,
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
+  certification: ApplicationCertification = 'certified',
+  userDomain: ApplicationUserDomain = 'any',
 ) => {
   const searchParams = new URLSearchParams({
     // the list shows who an unassigned application is probably meant for
@@ -129,6 +143,8 @@ export const getQueryStringParams = (
     systemFilter,
     organizationFilter,
     parentOrganizationFilter,
+    certification,
+    userDomain,
   )
   return searchParams.toString()
 }
@@ -145,6 +161,8 @@ export const getQueryStringParamsForExport = (
   sortBy: string,
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
+  certification: ApplicationCertification = 'certified',
+  userDomain: ApplicationUserDomain = 'any',
 ) => {
   const searchParams = new URLSearchParams({
     format,
@@ -159,6 +177,8 @@ export const getQueryStringParamsForExport = (
     systemFilter,
     organizationFilter,
     parentOrganizationFilter,
+    certification,
+    userDomain,
   )
   return searchParams.toString()
 }
@@ -171,6 +191,8 @@ const appendFilterParams = (
   systemFilter: string[],
   organizationFilter: string[],
   parentOrganizationFilter: string[],
+  certification: ApplicationCertification,
+  userDomain: ApplicationUserDomain,
 ) => {
   if (textFilter?.trim()) {
     searchParams.append('search', textFilter)
@@ -197,6 +219,15 @@ const appendFilterParams = (
   parentOrganizationFilter.forEach((orgId) => {
     searchParams.append('parent_organization_id', orgId)
   })
+
+  // certified is the server default
+  if (certification !== 'certified') {
+    searchParams.append('certification', certification)
+  }
+
+  if (userDomain !== 'any') {
+    searchParams.append('user_domain', userDomain)
+  }
 }
 
 export const getDisplayName = (app: Application) => {
@@ -234,6 +265,8 @@ export const getApplications = (
   sortBy: string,
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
+  certification: ApplicationCertification = 'certified',
+  userDomain: ApplicationUserDomain = 'any',
 ) => {
   const loginStore = useLoginStore()
   const params = getQueryStringParams(
@@ -247,6 +280,8 @@ export const getApplications = (
     sortBy,
     sortDescending,
     parentOrganizationFilter,
+    certification,
+    userDomain,
   )
 
   return axios
@@ -266,6 +301,8 @@ export const getExport = (
   sortBy: string,
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
+  certification: ApplicationCertification = 'certified',
+  userDomain: ApplicationUserDomain = 'any',
 ) => {
   const loginStore = useLoginStore()
   const params = getQueryStringParamsForExport(
@@ -278,6 +315,8 @@ export const getExport = (
     sortBy,
     sortDescending,
     parentOrganizationFilter,
+    certification,
+    userDomain,
   )
 
   return axios
