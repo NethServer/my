@@ -37,6 +37,7 @@ func (s *LocalApplicationsService) GetApplications(
 	page, pageSize int,
 	search, sortBy, sortDirection string,
 	filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses []string,
+	certifications, userDomains []string,
 ) ([]*models.Application, int, error) {
 	// Owner can access all systems - pass nil to skip RBAC filtering in query
 	var allowedSystemIDs []string
@@ -55,6 +56,7 @@ func (s *LocalApplicationsService) GetApplications(
 		page, pageSize,
 		search, sortBy, sortDirection,
 		filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses,
+		certifications, userDomains,
 		true, // userFacingOnly
 	)
 }
@@ -243,7 +245,7 @@ func (s *LocalApplicationsService) GetApplicationTypes(userOrgRole, userOrgID st
 		}
 	}
 
-	result, err := s.repo.GetDistinctTypes(allowedSystemIDs, true)
+	result, err := s.repo.GetDistinctTypes(allowedSystemIDs, true, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -270,7 +272,7 @@ func (s *LocalApplicationsService) GetApplicationVersions(userOrgRole, userOrgID
 		}
 	}
 
-	result, err := s.repo.GetDistinctVersions(allowedSystemIDs, true)
+	result, err := s.repo.GetDistinctVersions(allowedSystemIDs, true, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -285,13 +287,13 @@ func (s *LocalApplicationsService) GetApplicationTotalsWithIDs(allowedSystemIDs 
 }
 
 // GetApplicationTypesWithIDs returns distinct types using pre-computed system IDs
-func (s *LocalApplicationsService) GetApplicationTypesWithIDs(allowedSystemIDs []string) ([]models.ApplicationType, error) {
-	return s.repo.GetDistinctTypes(allowedSystemIDs, true)
+func (s *LocalApplicationsService) GetApplicationTypesWithIDs(allowedSystemIDs []string, certifications []string) ([]models.ApplicationType, error) {
+	return s.repo.GetDistinctTypes(allowedSystemIDs, true, certifications)
 }
 
 // GetApplicationVersionsWithIDs returns distinct versions using pre-computed system IDs
-func (s *LocalApplicationsService) GetApplicationVersionsWithIDs(allowedSystemIDs []string) (map[string]entities.ApplicationVersionGroup, error) {
-	return s.repo.GetDistinctVersions(allowedSystemIDs, true)
+func (s *LocalApplicationsService) GetApplicationVersionsWithIDs(allowedSystemIDs []string, certifications []string) (map[string]entities.ApplicationVersionGroup, error) {
+	return s.repo.GetDistinctVersions(allowedSystemIDs, true, certifications)
 }
 
 // GetApplicationsTrend returns trend data for applications over a specified period

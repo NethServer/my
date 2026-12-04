@@ -73,6 +73,11 @@ func ExportApplications(c *gin.Context) {
 		return
 	}
 
+	certifications, userDomains, ok := applicationListFilters(c)
+	if !ok {
+		return
+	}
+
 	sortBy := c.DefaultQuery("sort_by", "created_at")
 	sortDirection := c.DefaultQuery("sort_direction", "desc")
 
@@ -85,6 +90,7 @@ func ExportApplications(c *gin.Context) {
 		1, MaxApplicationsExportLimit,
 		search, sortBy, sortDirection,
 		filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses,
+		certifications, userDomains,
 	)
 	if err != nil {
 		logger.Error().

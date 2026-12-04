@@ -36,6 +36,17 @@ export const ApplicationSchema = v.object({
   name: v.string(),
   display_name: v.string(),
   version: v.string(),
+  // image the module runs, e.g. ghcr.io/nethesis/nethvoice
+  source: v.nullish(v.string()),
+  certification: v.optional(
+    v.picklist([
+      'certified',
+      'unofficial_image',
+      'unofficial_repository',
+      'community',
+      'third_party',
+    ]),
+  ),
   status: v.string(),
   node_id: v.number(),
   node_label: v.optional(v.string()),
@@ -66,6 +77,20 @@ export function getFqdns(application: Pick<Application, 'inventory_data'>): stri
 }
 
 // Whether the NS8 inventory reports a newer version of the module
+export function isCertified(application: Pick<Application, 'certification'>): boolean {
+  return getCertificationIssue(application) === undefined
+}
+
+// Why an application is not certified, as classified by the backend; undefined
+// for certified ones.
+export function getCertificationIssue(
+  application: Pick<Application, 'certification'>,
+): CertificationIssue | undefined {
+  return application.certification && application.certification !== 'certified'
+    ? application.certification
+    : undefined
+}
+
 // (inventory_data.update_available). False when it was never reported.
 export function isUpdateAvailable(application: Pick<Application, 'inventory_data'>): boolean {
   return application.inventory_data?.update_available === true
@@ -101,6 +126,44 @@ interface ApplicationsTotalResponse {
   }
 }
 
+// Certifications the list can be filtered on, combined freely. certified: level
+// 4 or 5; uncertified: applications of our products that are not; community:
+// any other application that is not, from the community or a third-party
+// repository. None selected means every application.
+export type ApplicationCertification = 'certified' | 'uncertified' | 'community'
+
+export const DEFAULT_CERTIFICATIONS: ApplicationCertification[] = ['certified']
+
+export type CertificationIssue =
+  'unofficial_image' | 'unofficial_repository' | 'community' | 'third_party'
+
+// Whether the application is bound to a user domain. The list shows the bound
+// ones by default; none or both selected means every application.
+export type ApplicationUserDomain = 'bound' | 'unbound'
+
+export const DEFAULT_USER_DOMAINS: ApplicationUserDomain[] = ['bound']
+
+export const isApplicationCertification = (value: unknown): value is ApplicationCertification =>
+  value === 'certified' || value === 'uncertified' || value === 'community'
+
+export const isDefaultCertifications = (certifications: ApplicationCertification[]) =>
+  certifications.length === 1 && certifications[0] === 'certified'
+
+// Query-string values of the certification filter: nothing for the default,
+// which the server applies, and `all` when no certification is selected.
+export const getCertificationParams = (certifications: ApplicationCertification[]) => {
+  if (isDefaultCertifications(certifications)) {
+    return []
+  }
+  return certifications.length ? certifications : ['all']
+}
+
+export const isApplicationUserDomain = (value: unknown): value is ApplicationUserDomain =>
+  value === 'bound' || value === 'unbound'
+
+export const isDefaultUserDomains = (userDomains: ApplicationUserDomain[]) =>
+  userDomains.length === 1 && userDomains[0] === 'bound'
+
 export const getQueryStringParams = (
   pageNum: number,
   pageSize: number,
@@ -112,6 +175,8 @@ export const getQueryStringParams = (
   sortBy: string | null,
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
+  certifications: ApplicationCertification[] = DEFAULT_CERTIFICATIONS,
+  userDomains: ApplicationUserDomain[] = [],
 ) => {
   const searchParams = new URLSearchParams({
     // the list shows who an unassigned application is probably meant for
@@ -129,6 +194,8 @@ export const getQueryStringParams = (
     systemFilter,
     organizationFilter,
     parentOrganizationFilter,
+    certifications,
+    userDomains,
   )
   return searchParams.toString()
 }
@@ -145,6 +212,8 @@ export const getQueryStringParamsForExport = (
   sortBy: string,
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
+  certifications: ApplicationCertification[] = DEFAULT_CERTIFICATIONS,
+  userDomains: ApplicationUserDomain[] = [],
 ) => {
   const searchParams = new URLSearchParams({
     format,
@@ -159,6 +228,8 @@ export const getQueryStringParamsForExport = (
     systemFilter,
     organizationFilter,
     parentOrganizationFilter,
+    certifications,
+    userDomains,
   )
   return searchParams.toString()
 }
@@ -171,6 +242,8 @@ const appendFilterParams = (
   systemFilter: string[],
   organizationFilter: string[],
   parentOrganizationFilter: string[],
+  certifications: ApplicationCertification[],
+  userDomains: ApplicationUserDomain[],
 ) => {
   if (textFilter?.trim()) {
     searchParams.append('search', textFilter)
@@ -197,6 +270,15 @@ const appendFilterParams = (
   parentOrganizationFilter.forEach((orgId) => {
     searchParams.append('parent_organization_id', orgId)
   })
+
+  getCertificationParams(certifications).forEach((certification) => {
+    searchParams.append('certification', certification)
+  })
+
+  // none or both selected: no filter
+  if (userDomains.length === 1) {
+    searchParams.append('user_domain', userDomains[0])
+  }
 }
 
 export const getDisplayName = (app: Application) => {
@@ -234,6 +316,8 @@ export const getApplications = (
   sortBy: string,
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
+  certifications: ApplicationCertification[] = DEFAULT_CERTIFICATIONS,
+  userDomains: ApplicationUserDomain[] = [],
 ) => {
   const loginStore = useLoginStore()
   const params = getQueryStringParams(
@@ -247,6 +331,8 @@ export const getApplications = (
     sortBy,
     sortDescending,
     parentOrganizationFilter,
+    certifications,
+    userDomains,
   )
 
   return axios
@@ -266,6 +352,8 @@ export const getExport = (
   sortBy: string,
   sortDescending: boolean,
   parentOrganizationFilter: string[] = [],
+  certifications: ApplicationCertification[] = DEFAULT_CERTIFICATIONS,
+  userDomains: ApplicationUserDomain[] = [],
 ) => {
   const loginStore = useLoginStore()
   const params = getQueryStringParamsForExport(
@@ -278,6 +366,8 @@ export const getExport = (
     sortBy,
     sortDescending,
     parentOrganizationFilter,
+    certifications,
+    userDomains,
   )
 
   return axios

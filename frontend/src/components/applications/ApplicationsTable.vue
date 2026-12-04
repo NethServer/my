@@ -28,6 +28,7 @@ import {
   type SortEvent,
   type NeDropdownItem,
   NeDropdownFilterV2,
+  type NeDropdownFilterV2Option,
   NeSortDropdown,
 } from '@nethesis/vue-components'
 import { computed, ref, watch } from 'vue'
@@ -41,11 +42,15 @@ import { useApplications } from '@/queries/applications/applications'
 import {
   getDisplayName,
   getFqdns,
+  isCertified,
+  isDefaultCertifications,
+  isDefaultUserDomains,
   isUpdateAvailable,
   type Application,
 } from '@/lib/applications/applications'
 import ClickToCopy from '@/components/common/ClickToCopy.vue'
 import ApplicationLogo from './ApplicationLogo.vue'
+import CertificationIssueBadge from './CertificationIssueBadge.vue'
 import { faGridOne } from '@nethesis/nethesis-solid-svg-icons'
 import AssignOrganizationDrawer from './AssignOrganizationDrawer.vue'
 import SetNotesDrawer from './SetNotesDrawer.vue'
@@ -71,6 +76,10 @@ const {
   systemFilter,
   organizationFilter,
   parentOrganizationFilter,
+  certificationFilter,
+  userDomainFilter,
+  certifications,
+  userDomains,
   sortBy,
   sortDescending,
   clearFilters,
@@ -119,6 +128,17 @@ const versionFilterOptions = computed(() => {
   }
 })
 
+const certificationFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
+  { id: 'certified', label: t('applications.certified_applications') },
+  { id: 'uncertified', label: t('applications.uncertified_applications') },
+  { id: 'community', label: t('applications.community_applications') },
+])
+
+const userDomainFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
+  { id: 'bound', label: t('applications.with_user_domain') },
+  { id: 'unbound', label: t('applications.without_user_domain') },
+])
+
 const isFiltered = computed(() => {
   return (
     !!debouncedTextFilter.value ||
@@ -126,7 +146,9 @@ const isFiltered = computed(() => {
     !!versionFilter.value.length ||
     !!systemFilter.value.length ||
     !!organizationFilter.value.length ||
-    !!parentOrganizationFilter.value.length
+    !!parentOrganizationFilter.value.length ||
+    !isDefaultCertifications(certifications.value) ||
+    !isDefaultUserDomains(userDomains.value)
   )
 })
 
@@ -273,6 +295,32 @@ const goToApplicationDetails = (application: Application) => {
               :organization-types="['distributor', 'reseller']"
               :label="t('organizations.parent_company')"
             />
+            <!-- certified applications only by default; none selected shows them all -->
+            <NeDropdownFilterV2
+              v-model="certificationFilter"
+              kind="checkbox"
+              :label="t('applications.certification')"
+              :options="certificationFilterOptions"
+              :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+              :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
+              :no-options-label="t('ne_dropdown_filter.no_options')"
+              :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
+              :clear-search-label="t('ne_dropdown_filter.clear_search')"
+              :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+            />
+            <!-- bound to a user domain by default; none selected shows them all -->
+            <NeDropdownFilterV2
+              v-model="userDomainFilter"
+              kind="checkbox"
+              :label="t('applications.user_domain')"
+              :options="userDomainFilterOptions"
+              :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+              :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
+              :no-options-label="t('ne_dropdown_filter.no_options')"
+              :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
+              :clear-search-label="t('ne_dropdown_filter.clear_search')"
+              :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+            />
             <!-- sort dropdown -->
             <NeSortDropdown
               v-model:sort-key="sortBy"
@@ -359,9 +407,21 @@ const goToApplicationDetails = (application: Application) => {
               <NeTableCell :data-label="$t('applications.type')">
                 <div class="flex items-center gap-2">
                   <ApplicationLogo :app="item.instance_of" />
-                  <span class="font-medium">
-                    {{ item.name || '-' }}
-                  </span>
+                  <div class="flex flex-col items-start gap-0.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-medium">
+                        {{ item.name || '-' }}
+                      </span>
+                      <CertificationIssueBadge :application="item" />
+                    </div>
+                    <!-- a known application that is not certified: show what it runs -->
+                    <span
+                      v-if="!isCertified(item)"
+                      class="text-sm wrap-anywhere text-gray-500 dark:text-gray-400"
+                    >
+                      {{ item.source || $t('applications.not_certified') }}
+                    </span>
+                  </div>
                 </div>
               </NeTableCell>
               <NeTableCell :data-label="$t('applications.version')" class="wrap-anywhere">

@@ -7,6 +7,8 @@
 import ApplicationsTable from '@/components/applications/ApplicationsTable.vue'
 import {
   getExport,
+  isApplicationCertification,
+  isApplicationUserDomain,
   saveShowUnassignedAppsNotificationToStorage,
   SHOW_UNASSIGNED_APPS_NOTIFICATION,
 } from '@/lib/applications/applications'
@@ -48,6 +50,10 @@ const {
   systemFilter,
   organizationFilter,
   parentOrganizationFilter,
+  certifications,
+  userDomains,
+  setCertificationFilter,
+  setUserDomainFilter,
   sortBy,
   sortDescending,
   clearFilters,
@@ -80,6 +86,8 @@ const showUnassignedAppsNotification = computed(() => {
 
 const showUnassignedApps = () => {
   organizationFilter.value = [{ id: 'no_org', label: t('organizations.no_company') }]
+  // the count behind the notification includes the applications with no user domain
+  setUserDomainFilter([])
 }
 
 // apply the filters requested via query params, then clean the URL
@@ -98,6 +106,8 @@ const {
   parent_organization_name: parentOrgName,
   type,
   type_name: typeName,
+  certification: certificationQuery,
+  user_domain: userDomainQuery,
 } = route.query
 
 const hasOrgQuery = typeof orgId === 'string' && !!orgId && typeof orgName === 'string' && !!orgName
@@ -124,6 +134,17 @@ if (hasOrgQuery || hasParentOrgQuery || hasTypeQuery) {
   if (hasTypeQuery) {
     typeFilter.value = [{ id: type, label: typeName }]
   }
+
+  // `all` clears the certification filter, which shows every application
+  if (certificationQuery === 'all') {
+    setCertificationFilter([])
+  } else if (isApplicationCertification(certificationQuery)) {
+    setCertificationFilter([certificationQuery])
+  }
+
+  // a link opens the list on what it counts: every application, unless it
+  // asks for the ones bound to a user domain or the others
+  setUserDomainFilter(isApplicationUserDomain(userDomainQuery) ? [userDomainQuery] : [])
   router.replace({ query: {} })
 }
 
@@ -164,6 +185,8 @@ async function exportApplications(format: 'pdf' | 'csv') {
       sortBy.value,
       sortDescending.value,
       parentOrganizationFilter.value.map((o) => o.id),
+      certifications.value,
+      userDomains.value,
     )
     const fileName = exportFileName(t('applications.title'), format)
     downloadFile(exportData, fileName, format)

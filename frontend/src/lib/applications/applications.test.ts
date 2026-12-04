@@ -1,7 +1,11 @@
 //  Copyright (C) 2026 Nethesis S.r.l.
 //  SPDX-License-Identifier: GPL-3.0-or-later
 
-import { getQueryStringParams, getQueryStringParamsForExport } from './applications'
+import {
+  getCertificationIssue,
+  getQueryStringParams,
+  getQueryStringParamsForExport,
+} from './applications'
 import { expect, it, describe } from 'vitest'
 
 const parse = (queryString: string) => new URLSearchParams(queryString)
@@ -30,5 +34,84 @@ describe('applications Managed by filter', () => {
     const params = parse(getQueryStringParams(1, 50, '', [], [], [], [], 'display_name', false))
 
     expect(params.has('parent_organization_id')).toBe(false)
+  })
+})
+
+describe('applications certification and user domain filters', () => {
+  it('sends them on the list and on the export', () => {
+    const list = parse(
+      getQueryStringParams(
+        1,
+        50,
+        '',
+        ['nethvoice'],
+        [],
+        [],
+        [],
+        'display_name',
+        false,
+        [],
+        ['uncertified', 'community'],
+        ['bound'],
+      ),
+    )
+    const exported = parse(
+      getQueryStringParamsForExport(
+        'csv',
+        '',
+        ['nethvoice'],
+        [],
+        [],
+        [],
+        'display_name',
+        false,
+        [],
+        ['community'],
+        ['unbound'],
+      ),
+    )
+
+    expect(list.getAll('certification')).toEqual(['uncertified', 'community'])
+    expect(list.get('user_domain')).toBe('bound')
+    expect(exported.getAll('certification')).toEqual(['community'])
+    expect(exported.get('user_domain')).toBe('unbound')
+  })
+
+  it('omits them on the defaults, which the server applies', () => {
+    const params = parse(getQueryStringParams(1, 50, '', [], [], [], [], 'display_name', false))
+
+    expect(params.has('certification')).toBe(false)
+    expect(params.has('user_domain')).toBe(false)
+  })
+
+  it('sends no user domain when both are selected', () => {
+    const params = parse(
+      getQueryStringParams(1, 50, '', [], [], [], [], 'display_name', false, [], undefined, [
+        'bound',
+        'unbound',
+      ]),
+    )
+
+    expect(params.has('user_domain')).toBe(false)
+  })
+
+  it('asks for every application when no certification is selected', () => {
+    const params = parse(
+      getQueryStringParams(1, 50, '', [], [], [], [], 'display_name', false, [], []),
+    )
+
+    expect(params.getAll('certification')).toEqual(['all'])
+  })
+})
+
+describe('getCertificationIssue', () => {
+  it('is undefined for certified applications and when the backend sends none', () => {
+    expect(getCertificationIssue({ certification: 'certified' })).toBeUndefined()
+    expect(getCertificationIssue({})).toBeUndefined()
+  })
+
+  it('is the case the backend classified the application in', () => {
+    expect(getCertificationIssue({ certification: 'unofficial_image' })).toBe('unofficial_image')
+    expect(getCertificationIssue({ certification: 'third_party' })).toBe('third_party')
   })
 })
