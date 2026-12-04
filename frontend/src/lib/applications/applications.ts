@@ -75,6 +75,32 @@ export function isCertified(application: Pick<Application, 'inventory_data'>): b
   return level === 4 || level === 5
 }
 
+// Image each application of our products is released with
+const OFFICIAL_IMAGES: Record<string, string> = {
+  nethvoice: 'ghcr.io/nethesis/nethvoice',
+  webtop: 'ghcr.io/nethserver/webtop',
+  mail: 'ghcr.io/nethserver/mail',
+  roundcubemail: 'ghcr.io/nethserver/roundcubemail',
+  nextcloud: 'ghcr.io/nethserver/nextcloud',
+  samba: 'ghcr.io/nethserver/samba',
+}
+
+export type CertificationIssue = 'unofficial_image' | 'unofficial_repository'
+
+// Why an application of our products is not certified: it runs another image,
+// or the official one installed from a repository that is not ours. Undefined
+// for certified applications and for the ones of other products.
+export function getCertificationIssue(
+  application: Pick<Application, 'inventory_data' | 'instance_of' | 'source'>,
+): CertificationIssue | undefined {
+  const officialImage = OFFICIAL_IMAGES[application.instance_of]
+
+  if (!officialImage || isCertified(application)) {
+    return undefined
+  }
+  return application.source === officialImage ? 'unofficial_repository' : 'unofficial_image'
+}
+
 // (inventory_data.update_available). False when it was never reported.
 export function isUpdateAvailable(application: Pick<Application, 'inventory_data'>): boolean {
   return application.inventory_data?.update_available === true

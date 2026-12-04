@@ -48,6 +48,7 @@ import {
 } from '@/lib/applications/applications'
 import ClickToCopy from '@/components/common/ClickToCopy.vue'
 import ApplicationLogo from './ApplicationLogo.vue'
+import CertificationIssueBadge from './CertificationIssueBadge.vue'
 import { faGridOne } from '@nethesis/nethesis-solid-svg-icons'
 import AssignOrganizationDrawer from './AssignOrganizationDrawer.vue'
 import SetNotesDrawer from './SetNotesDrawer.vue'
@@ -412,10 +413,13 @@ const goToApplicationDetails = (application: Application) => {
               <NeTableCell :data-label="$t('applications.type')">
                 <div class="flex items-center gap-2">
                   <ApplicationLogo :app="item.instance_of" />
-                  <div class="flex flex-col">
-                    <span class="font-medium">
-                      {{ item.name || '-' }}
-                    </span>
+                  <div class="flex flex-col items-start gap-0.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-medium">
+                        {{ item.name || '-' }}
+                      </span>
+                      <CertificationIssueBadge :application="item" />
+                    </div>
                     <!-- a known application that is not certified: show what it runs -->
                     <span
                       v-if="!isCertified(item)"
