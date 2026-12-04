@@ -1,4 +1,4 @@
--- Migration 068: add diagnostics columns to support_sessions
+-- Migration 069: add diagnostics columns to support_sessions
 ALTER TABLE support_sessions
     ADD COLUMN IF NOT EXISTS diagnostics JSONB,
     ADD COLUMN IF NOT EXISTS diagnostics_at TIMESTAMPTZ;
