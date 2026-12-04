@@ -61,6 +61,7 @@
     "opens_in_new_window": "Opens in a new window"
   },
   "shell": {
+    "product_logo": "{product} logo",
     "open_sidebar": "Open sidebar",
     "close_sidebar": "Close sidebar",
     "systems_management": "Systems management",

@@ -61,6 +61,7 @@
     "opens_in_new_window": "Si apre in una nuova finestra"
   },
   "shell": {
+    "product_logo": "Logo {product}",
     "open_sidebar": "Apri barra laterale",
     "close_sidebar": "Chiudi barra laterale",
     "show_notifications": "Mostra notifiche",
