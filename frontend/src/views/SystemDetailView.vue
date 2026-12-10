@@ -121,33 +121,38 @@ const openUrl = (url: string) => {
 // The address picked in the menu, saved for each system in the preferences of
 // the user: it wins over the first one that answered while the system still
 // offers it. Only the latest picks are kept, so that the preferences do not
-// grow with every system an admin ever opened
-const UI_URLS_PREFERENCE = 'systemUiUrls'
-const MAX_SAVED_UI_URLS = 100
-const pickedUrl = ref<string>()
+// grow with every system an admin ever opened.
+// An address is kept by its host, not by its URL: the URL carries the port that
+// answered the latest check, which can change from one check to the next, while
+// the user picked the host. The backend lists each host once
+const UI_HOSTS_PREFERENCE = 'systemUiHosts'
+const MAX_SAVED_UI_HOSTS = 100
+const pickedHost = ref<string>()
 
-const getSavedUiUrls = (username: string): Record<string, string> =>
-  getPreference(UI_URLS_PREFERENCE, username) ?? {}
+const getAddressKey = (address: SystemUiAddress) => address.host.toLowerCase()
+
+const getSavedUiHosts = (username: string): Record<string, string> =>
+  getPreference(UI_HOSTS_PREFERENCE, username) ?? {}
 
 watch(
   () => [systemDetail.value.data?.id, loginStore.userInfo?.email] as const,
   ([systemId, username]) => {
-    pickedUrl.value = systemId && username ? getSavedUiUrls(username)[systemId] : undefined
+    pickedHost.value = systemId && username ? getSavedUiHosts(username)[systemId] : undefined
   },
   { immediate: true },
 )
 
-const pickUrl = (url: string) => {
-  pickedUrl.value = url
+const pickHost = (host: string) => {
+  pickedHost.value = host
   const systemId = systemDetail.value.data?.id
   const username = loginStore.userInfo?.email
   if (systemId && username) {
     // the latest pick goes last: ids are not numbers, so the keys keep their order
-    const saved = getSavedUiUrls(username)
+    const saved = getSavedUiHosts(username)
     delete saved[systemId]
-    saved[systemId] = url
-    const latest = Object.entries(saved).slice(-MAX_SAVED_UI_URLS)
-    savePreference(UI_URLS_PREFERENCE, Object.fromEntries(latest), username)
+    saved[systemId] = host
+    const latest = Object.entries(saved).slice(-MAX_SAVED_UI_HOSTS)
+    savePreference(UI_HOSTS_PREFERENCE, Object.fromEntries(latest), username)
   }
 }
 
@@ -171,25 +176,30 @@ const getAddressLabel = (address: SystemUiAddress) => {
 // first one that answered
 const uiAddresses = computed(() => reachabilityState.value.data?.addresses ?? [])
 
-const currentUrl = computed(() =>
-  uiAddresses.value.some((address) => address.url === pickedUrl.value)
-    ? pickedUrl.value
-    : openSystemUrl.value,
+const findAddress = (key: string | undefined) =>
+  key ? uiAddresses.value.find((address) => getAddressKey(address) === key) : undefined
+
+const currentAddress = computed(
+  () =>
+    findAddress(pickedHost.value) ??
+    uiAddresses.value.find((address) => address.url === openSystemUrl.value),
 )
+
+const currentUrl = computed(() => currentAddress.value?.url || openSystemUrl.value)
 
 const addressItems = computed((): NeSplitButtonItem[] => {
   if (uiAddresses.value.length < 2) {
     return []
   }
   return uiAddresses.value.map((address) => ({
-    id: address.url,
+    id: getAddressKey(address),
     label: getAddressLabel(address),
     description: address.reachable ? undefined : t('system_detail.address_not_reachable'),
   }))
 })
 
-const openSystem = (url: string | undefined) => {
-  const target = url || currentUrl.value
+const openSystem = (key: string | undefined) => {
+  const target = findAddress(key)?.url || currentUrl.value
   if (target) {
     openUrl(target)
   }
@@ -317,13 +327,13 @@ const openSystem = (url: string | undefined) => {
         <NeSkeleton v-if="isFirstReachabilityCheck" size="lg" class="w-52" />
         <NeSplitButton
           v-else
-          :model-value="currentUrl"
+          :model-value="currentAddress ? getAddressKey(currentAddress) : undefined"
           :items="addressItems"
           kind="primary"
           :disabled="isOpenSystemDisabled"
           :open-menu-aria-label="$t('system_detail.choose_address')"
           class="shrink-0"
-          @update:model-value="pickUrl($event)"
+          @update:model-value="pickHost($event)"
           @click="openSystem($event)"
         >
           <template #prefix>
