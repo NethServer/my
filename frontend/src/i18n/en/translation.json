@@ -1040,7 +1040,6 @@
     "third_party": "Third party",
     "certified_applications": "Certified",
     "uncertified_applications": "Not certified",
-    "community_applications": "Community and third party",
     "user_domain": "User domain",
     "with_user_domain": "With user domain",
     "without_user_domain": "Without user domain",

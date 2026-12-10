@@ -76,7 +76,6 @@ export function getFqdns(application: Pick<Application, 'inventory_data'>): stri
     : []
 }
 
-// Whether the NS8 inventory reports a newer version of the module
 export function isCertified(application: Pick<Application, 'certification'>): boolean {
   return getCertificationIssue(application) === undefined
 }
@@ -91,6 +90,7 @@ export function getCertificationIssue(
     : undefined
 }
 
+// Whether the NS8 inventory reports a newer version of the module
 // (inventory_data.update_available). False when it was never reported.
 export function isUpdateAvailable(application: Pick<Application, 'inventory_data'>): boolean {
   return application.inventory_data?.update_available === true
@@ -127,24 +127,23 @@ interface ApplicationsTotalResponse {
 }
 
 // Certifications the list can be filtered on, combined freely. certified: level
-// 4 or 5; uncertified: applications of our products that are not; community:
-// any other application that is not, from the community or a third-party
-// repository. None selected means every application.
-export type ApplicationCertification = 'certified' | 'uncertified' | 'community'
+// 4 or 5; uncertified: every other application, our products, community and
+// third-party ones. None or both selected means every application.
+export type ApplicationCertification = 'certified' | 'uncertified'
 
 export const DEFAULT_CERTIFICATIONS: ApplicationCertification[] = ['certified']
 
 export type CertificationIssue =
   'unofficial_image' | 'unofficial_repository' | 'community' | 'third_party'
 
-// Whether the application is bound to a user domain. The list shows the bound
-// ones by default; none or both selected means every application.
+// Whether the application is bound to a user domain. None or both selected,
+// the default, means every application.
 export type ApplicationUserDomain = 'bound' | 'unbound'
 
-export const DEFAULT_USER_DOMAINS: ApplicationUserDomain[] = ['bound']
+export const DEFAULT_USER_DOMAINS: ApplicationUserDomain[] = []
 
 export const isApplicationCertification = (value: unknown): value is ApplicationCertification =>
-  value === 'certified' || value === 'uncertified' || value === 'community'
+  value === 'certified' || value === 'uncertified'
 
 export const isDefaultCertifications = (certifications: ApplicationCertification[]) =>
   certifications.length === 1 && certifications[0] === 'certified'
@@ -161,8 +160,9 @@ export const getCertificationParams = (certifications: ApplicationCertification[
 export const isApplicationUserDomain = (value: unknown): value is ApplicationUserDomain =>
   value === 'bound' || value === 'unbound'
 
+// no user domain filter: none or both selected
 export const isDefaultUserDomains = (userDomains: ApplicationUserDomain[]) =>
-  userDomains.length === 1 && userDomains[0] === 'bound'
+  userDomains.length !== 1
 
 export const getQueryStringParams = (
   pageNum: number,

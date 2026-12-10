@@ -51,7 +51,7 @@ describe('applications certification and user domain filters', () => {
         'display_name',
         false,
         [],
-        ['uncertified', 'community'],
+        ['certified', 'uncertified'],
         ['bound'],
       ),
     )
@@ -66,14 +66,14 @@ describe('applications certification and user domain filters', () => {
         'display_name',
         false,
         [],
-        ['community'],
+        ['uncertified'],
         ['unbound'],
       ),
     )
 
-    expect(list.getAll('certification')).toEqual(['uncertified', 'community'])
+    expect(list.getAll('certification')).toEqual(['certified', 'uncertified'])
     expect(list.get('user_domain')).toBe('bound')
-    expect(exported.getAll('certification')).toEqual(['community'])
+    expect(exported.getAll('certification')).toEqual(['uncertified'])
     expect(exported.get('user_domain')).toBe('unbound')
   })
 

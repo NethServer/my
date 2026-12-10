@@ -455,7 +455,7 @@ func applicationCertifications(c *gin.Context) ([]string, bool) {
 	certifications := c.QueryArray("certification")
 	for _, certification := range certifications {
 		if !entities.ValidApplicationCertification(certification) {
-			c.JSON(http.StatusBadRequest, response.BadRequest("invalid certification: use certified, uncertified, community or all", nil))
+			c.JSON(http.StatusBadRequest, response.BadRequest("invalid certification: use certified, uncertified or all", nil))
 			return nil, false
 		}
 	}

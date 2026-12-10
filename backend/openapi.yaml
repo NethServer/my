@@ -5116,13 +5116,13 @@ components:
     AppCertificationFilterParam:
       name: certification
       in: query
-      description: "Keeps the applications of any of the given certifications: `certified` (level 4 or 5), `uncertified` (the applications of our products that are not certified: another image, or the official one from another repository), `community` (any other application that is not certified, from the community or a third-party repository). `all` keeps every application. Supports multiple values; omit for the certified ones."
+      description: "Keeps the applications of any of the given certifications: `certified` (level 4 or 5), `uncertified` (every other application: our products on another image or from another repository, community and third-party applications). `all` keeps every application. Supports multiple values; omit for the certified ones."
       required: false
       schema:
         type: array
         items:
           type: string
-          enum: ["certified", "uncertified", "community", "all"]
+          enum: ["certified", "uncertified", "all"]
         example: ["certified"]
       style: form
       explode: true
