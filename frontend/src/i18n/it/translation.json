@@ -916,7 +916,7 @@
     "address_hostname": "{host} (nome host)",
     "address_public_ip": "{host} (indirizzo IP pubblico)",
     "address_wan": "{host} (WAN {interface})",
-    "address_not_reachable": "{address}, non raggiungibile da internet"
+    "address_not_reachable": "Nessuna risposta"
   },
   "application_detail": {
     "title": "Dettaglio applicazione",

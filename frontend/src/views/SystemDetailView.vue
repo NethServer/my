@@ -6,21 +6,15 @@
 <script setup lang="ts">
 import {
   NeBadgeV2,
-  NeButton,
-  NeDropdown,
   NeHeading,
   NeInlineNotification,
   NeSkeleton,
-  NeSpinner,
+  NeSplitButton,
   NeTabs,
   NeTooltip,
 } from '@nethesis/vue-components'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import {
-  faArrowUpRightFromSquare,
-  faChevronDown,
-  faCircleInfo,
-} from '@fortawesome/free-solid-svg-icons'
+import { faArrowUpRightFromSquare, faCircleInfo } from '@fortawesome/free-solid-svg-icons'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
 import OrganizationLink from '@/components/organizations/OrganizationLink.vue'
 import OrganizationIcon from '@/components/organizations/OrganizationIcon.vue'
@@ -28,9 +22,10 @@ import { getOrganizationBadgeClasses } from '@/lib/organizations/organizations'
 import { canManageSystems, canReadAddons, canReadSystems } from '@/lib/permissions'
 import { useSystemDetail } from '@/queries/systems/systemDetail'
 import { useTabs } from '@/composables/useTabs'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { NeDropdownItem, Tab } from '@nethesis/vue-components'
+import { getPreference, savePreference } from '@nethesis/vue-components'
+import type { NeSplitButtonItem, Tab } from '@nethesis/vue-components'
 import SystemOverviewPanel from '@/components/systems/SystemOverviewPanel.vue'
 import SystemHardwarePanel from '@/components/systems/SystemHardwarePanel.vue'
 import SystemChangeHistoryPanel from '@/components/systems/SystemChangeHistoryPanel.vue'
@@ -71,6 +66,12 @@ const tabsConfig = computed((): Tab[] => {
 const { tabs, selectedTab } = useTabs(tabsConfig)
 
 const isCheckingReachability = computed(() => reachabilityAsyncStatus.value === 'loading')
+// until the first check answers, the address to open is only a guess from the
+// inventory, often on the wrong port: a skeleton takes the place of the button.
+// A new check keeps the previous result and the button
+const isFirstReachabilityCheck = computed(
+  () => isCheckingReachability.value && !reachabilityState.value.data,
+)
 const isEditSystemDrawerShown = ref(false)
 
 // The address to open: the one that answered the check, else the custom or the
@@ -117,9 +118,36 @@ const openUrl = (url: string) => {
   window.open(url, '_blank', 'noopener')
 }
 
-const openSystem = () => {
-  if (openSystemUrl.value) {
-    openUrl(openSystemUrl.value)
+// The address picked in the menu, saved for each system in the preferences of
+// the user: it wins over the first one that answered while the system still
+// offers it. Only the latest picks are kept, so that the preferences do not
+// grow with every system an admin ever opened
+const UI_URLS_PREFERENCE = 'systemUiUrls'
+const MAX_SAVED_UI_URLS = 100
+const pickedUrl = ref<string>()
+
+const getSavedUiUrls = (username: string): Record<string, string> =>
+  getPreference(UI_URLS_PREFERENCE, username) ?? {}
+
+watch(
+  () => [systemDetail.value.data?.id, loginStore.userInfo?.email] as const,
+  ([systemId, username]) => {
+    pickedUrl.value = systemId && username ? getSavedUiUrls(username)[systemId] : undefined
+  },
+  { immediate: true },
+)
+
+const pickUrl = (url: string) => {
+  pickedUrl.value = url
+  const systemId = systemDetail.value.data?.id
+  const username = loginStore.userInfo?.email
+  if (systemId && username) {
+    // the latest pick goes last: ids are not numbers, so the keys keep their order
+    const saved = getSavedUiUrls(username)
+    delete saved[systemId]
+    saved[systemId] = url
+    const latest = Object.entries(saved).slice(-MAX_SAVED_UI_URLS)
+    savePreference(UI_URLS_PREFERENCE, Object.fromEntries(latest), username)
   }
 }
 
@@ -135,21 +163,37 @@ const getAddressLabel = (address: SystemUiAddress) => {
       interface: address.interface || '',
     })
   }
-  return address.reachable ? label : t('system_detail.address_not_reachable', { address: label })
+  return label
 }
 
-// The other addresses the web interface may answer at, such as each WAN of a
-// MultiWAN firewall: the button opens the first one that answered
-const otherAddressItems = computed((): NeDropdownItem[] => {
-  const addresses = reachabilityState.value.data?.addresses ?? []
-  return addresses
-    .filter((address) => address.url !== openSystemUrl.value)
-    .map((address) => ({
-      id: address.url,
-      label: getAddressLabel(address),
-      action: () => openUrl(address.url),
-    }))
+// The addresses the web interface may answer at, such as each WAN of a
+// MultiWAN firewall: the button opens the one picked in the menu, else the
+// first one that answered
+const uiAddresses = computed(() => reachabilityState.value.data?.addresses ?? [])
+
+const currentUrl = computed(() =>
+  uiAddresses.value.some((address) => address.url === pickedUrl.value)
+    ? pickedUrl.value
+    : openSystemUrl.value,
+)
+
+const addressItems = computed((): NeSplitButtonItem[] => {
+  if (uiAddresses.value.length < 2) {
+    return []
+  }
+  return uiAddresses.value.map((address) => ({
+    id: address.url,
+    label: getAddressLabel(address),
+    description: address.reachable ? undefined : t('system_detail.address_not_reachable'),
+  }))
 })
+
+const openSystem = (url: string | undefined) => {
+  const target = url || currentUrl.value
+  if (target) {
+    openUrl(target)
+  }
+}
 </script>
 
 <template>
@@ -206,10 +250,9 @@ const otherAddressItems = computed((): NeDropdownItem[] => {
              tooltip would be out of reach of the keyboard. The text is also the
              name of the icon button, so the tooltip does not describe it a
              second time -->
-        <template v-if="isCheckingReachability">
-          <NeSpinner color="white" />
-          <span class="sr-only" role="status">{{ $t('system_detail.checking_reachability') }}</span>
-        </template>
+        <span v-if="isCheckingReachability" class="sr-only" role="status">
+          {{ $t('system_detail.checking_reachability') }}
+        </span>
         <NeTooltip
           v-if="isOpenSystemDisabled"
           class="flex"
@@ -269,40 +312,25 @@ const otherAddressItems = computed((): NeDropdownItem[] => {
             </p>
           </template>
         </NeTooltip>
-        <!-- split button: the main part opens the address that answered,
-             the chevron lists the others. The library has no split button:
-             the chevron is a span inside the menu button of NeDropdown, so
-             that no button sits inside another, styled as a primary NeButton -->
-        <div class="flex shrink-0">
-          <NeButton
-            kind="primary"
-            :disabled="isOpenSystemDisabled"
-            :class="['shrink-0', { 'rounded-r-none': otherAddressItems.length }]"
-            @click="openSystem()"
-          >
-            <template #prefix>
-              <FontAwesomeIcon :icon="faArrowUpRightFromSquare" aria-hidden="true" />
-            </template>
-            {{ openSystemLabel }}
-          </NeButton>
-          <NeDropdown
-            v-if="otherAddressItems.length"
-            :items="otherAddressItems"
-            align-to-right
-            :open-menu-aria-label="$t('system_detail.other_addresses')"
-            class="[&>button]:outline-hidden"
-          >
-            <template #button>
-              <span
-                class="bg-primary-700 hover:bg-primary-800 dark:bg-primary-500 dark:hover:bg-primary-300 in-focus-visible:ring-primary-500 dark:in-focus-visible:ring-primary-300 dark:in-focus-visible:ring-offset-primary-950 flex items-center rounded-r-md border-l border-white/40 px-2 py-1.5 text-white shadow-sm transition-colors duration-200 in-focus-visible:ring-2 in-focus-visible:ring-offset-2 dark:border-gray-950/40 dark:text-gray-950"
-              >
-                <span class="flex h-5 items-center">
-                  <FontAwesomeIcon :icon="faChevronDown" class="size-4" aria-hidden="true" />
-                </span>
-              </span>
-            </template>
-          </NeDropdown>
-        </div>
+        <!-- the main part opens the address in use, the menu lists them all -->
+        <!-- as wide as the button, which takes its place once the check answers -->
+        <NeSkeleton v-if="isFirstReachabilityCheck" size="lg" class="w-52" />
+        <NeSplitButton
+          v-else
+          :model-value="currentUrl"
+          :items="addressItems"
+          kind="primary"
+          :disabled="isOpenSystemDisabled"
+          :open-menu-aria-label="$t('system_detail.other_addresses')"
+          class="shrink-0"
+          @update:model-value="pickUrl($event)"
+          @click="openSystem($event)"
+        >
+          <template #prefix>
+            <FontAwesomeIcon :icon="faArrowUpRightFromSquare" aria-hidden="true" />
+          </template>
+          {{ openSystemLabel }}
+        </NeSplitButton>
       </div>
     </div>
     <!-- no inventory notification -->

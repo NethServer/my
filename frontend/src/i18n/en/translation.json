@@ -998,7 +998,7 @@
     "address_hostname": "{host} (hostname)",
     "address_public_ip": "{host} (public IP address)",
     "address_wan": "{host} (WAN {interface})",
-    "address_not_reachable": "{address}, not reachable from the internet"
+    "address_not_reachable": "No answer"
   },
   "application_detail": {
     "title": "Application detail",
