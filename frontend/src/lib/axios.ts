@@ -103,12 +103,6 @@ export const configureAxios = () => {
         return Promise.reject(error)
       }
 
-      // TEMP PR #282, remove before merging: no toast for alerts and backups
-      // of a system, whose services the QA previews lack
-      if (/\/systems\/[^/]+\/(alerts|backups)/.test(config?.url ?? '')) {
-        return Promise.reject(error)
-      }
-
       if (error.response?.status == 401) {
         const url = config?.url ?? ''
 
