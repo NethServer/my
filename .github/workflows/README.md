@@ -68,6 +68,11 @@ authorization request that names it, and the refusal reaches the log only as a m
 session. `API_BASE_URL` is derived from `E2E_LOGTO_API_RESOURCE` by dropping the `/permissions`
 suffix, which is why that secret must carry it.
 
+Before `sync sync`, `sync ensure-owner` recreates the `owner` user when the tenant has none: the
+tenant is a Logto development one, which deletes its users every three months, and both `sync sync`
+and the suite need the owner. It uses `E2E_OWNER_EMAIL` and `E2E_OWNER_PASSWORD`, so the secrets
+stay valid after a purge; an existing owner is left as it is.
+
 Deliberately separate from `ci-main.yml`: that workflow answers in seconds and gates every branch,
 while this builds four images, boots six services and mutates a shared Logto tenant, so it takes
 minutes. On a pull request it runs only when somebody adds the `run-e2e` label, except on Renovate
@@ -185,8 +190,9 @@ Two things about that tenant no file here can set, and both fail in ways that po
 - **A sign-in redirect URI of `http://localhost:5173/login-redirect`**, the only origin the suite
   can use: `docker-compose.e2e.yml` publishes the proxy there for exactly this reason.
 
-Everything else the tenant needs — the API resource, the scopes, the roles, the third-party
-applications — the job provisions itself from `sync/configs/config.ci.yml`.
+Everything else the tenant needs — the owner user, the API resource, the scopes, the roles, the
+third-party applications — the job provisions itself, from the secrets and from
+`sync/configs/config.ci.yml`.
 
 Without the two `E2E_SMOKE_*` values the smoke job still runs, covering only the public surface.
 

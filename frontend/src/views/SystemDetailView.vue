@@ -6,11 +6,10 @@
 <script setup lang="ts">
 import {
   NeBadgeV2,
-  NeButton,
   NeHeading,
   NeInlineNotification,
   NeSkeleton,
-  NeSpinner,
+  NeSplitButton,
   NeTabs,
   NeTooltip,
 } from '@nethesis/vue-components'
@@ -23,9 +22,10 @@ import { getOrganizationBadgeClasses } from '@/lib/organizations/organizations'
 import { canManageSystems, canReadAddons, canReadSystems } from '@/lib/permissions'
 import { useSystemDetail } from '@/queries/systems/systemDetail'
 import { useTabs } from '@/composables/useTabs'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Tab } from '@nethesis/vue-components'
+import { getPreference, savePreference } from '@nethesis/vue-components'
+import type { NeSplitButtonItem, Tab } from '@nethesis/vue-components'
 import SystemOverviewPanel from '@/components/systems/SystemOverviewPanel.vue'
 import SystemHardwarePanel from '@/components/systems/SystemHardwarePanel.vue'
 import SystemChangeHistoryPanel from '@/components/systems/SystemChangeHistoryPanel.vue'
@@ -34,7 +34,7 @@ import SystemAlertsPanel from '@/components/systems/SystemAlertsPanel.vue'
 import SystemAddonsPanel from '@/components/systems/SystemAddonsPanel.vue'
 import SystemFavoriteToggle from '@/components/systems/SystemFavoriteToggle.vue'
 import { useLatestInventory } from '@/queries/systems/latestInventory'
-import { getDefaultUiUrl, getProductName } from '@/lib/systems/systems'
+import { getDefaultUiUrl, getProductName, type SystemUiAddress } from '@/lib/systems/systems'
 import CreateOrEditSystemDrawer from '@/components/systems/CreateOrEditSystemDrawer.vue'
 import TooltipActionButton from '@/components/common/TooltipActionButton.vue'
 import { useSystemReachability } from '@/queries/systems/systemReachability'
@@ -66,6 +66,12 @@ const tabsConfig = computed((): Tab[] => {
 const { tabs, selectedTab } = useTabs(tabsConfig)
 
 const isCheckingReachability = computed(() => reachabilityAsyncStatus.value === 'loading')
+// until the first check answers, the address to open is only a guess from the
+// inventory, often on the wrong port: a skeleton takes the place of the button.
+// A new check keeps the previous result and the button
+const isFirstReachabilityCheck = computed(
+  () => isCheckingReachability.value && !reachabilityState.value.data,
+)
 const isEditSystemDrawerShown = ref(false)
 
 // The address to open: the one that answered the check, else the custom or the
@@ -108,9 +114,94 @@ const openSystemLabel = computed(() => {
     : t('system_detail.open_system')
 })
 
-const openSystem = () => {
-  if (openSystemUrl.value) {
-    window.open(openSystemUrl.value, '_blank', 'noopener')
+const openUrl = (url: string) => {
+  window.open(url, '_blank', 'noopener')
+}
+
+// The address picked in the menu, saved for each system in the preferences of
+// the user: it wins over the first one that answered while the system still
+// offers it. Only the latest picks are kept, so that the preferences do not
+// grow with every system an admin ever opened.
+// An address is kept by its host, not by its URL: the URL carries the port that
+// answered the latest check, which can change from one check to the next, while
+// the user picked the host. The backend lists each host once
+const UI_HOSTS_PREFERENCE = 'systemUiHosts'
+const MAX_SAVED_UI_HOSTS = 100
+const pickedHost = ref<string>()
+
+const getAddressKey = (address: SystemUiAddress) => address.host.toLowerCase()
+
+const getSavedUiHosts = (username: string): Record<string, string> =>
+  getPreference(UI_HOSTS_PREFERENCE, username) ?? {}
+
+watch(
+  () => [systemDetail.value.data?.id, loginStore.userInfo?.email] as const,
+  ([systemId, username]) => {
+    pickedHost.value = systemId && username ? getSavedUiHosts(username)[systemId] : undefined
+  },
+  { immediate: true },
+)
+
+const pickHost = (host: string) => {
+  pickedHost.value = host
+  const systemId = systemDetail.value.data?.id
+  const username = loginStore.userInfo?.email
+  if (systemId && username) {
+    // the latest pick goes last: ids are not numbers, so the keys keep their order
+    const saved = getSavedUiHosts(username)
+    delete saved[systemId]
+    saved[systemId] = host
+    const latest = Object.entries(saved).slice(-MAX_SAVED_UI_HOSTS)
+    savePreference(UI_HOSTS_PREFERENCE, Object.fromEntries(latest), username)
+  }
+}
+
+const getAddressLabel = (address: SystemUiAddress) => {
+  let label = address.host
+  if (address.source === 'fqdn') {
+    label = t('system_detail.address_hostname', { host: address.host })
+  } else if (address.source === 'public_ip') {
+    label = t('system_detail.address_public_ip', { host: address.host })
+  } else if (address.source === 'wan') {
+    label = t('system_detail.address_wan', {
+      host: address.host,
+      interface: address.interface || '',
+    })
+  }
+  return label
+}
+
+// The addresses the web interface may answer at, such as each WAN of a
+// MultiWAN firewall: the button opens the one picked in the menu, else the
+// first one that answered
+const uiAddresses = computed(() => reachabilityState.value.data?.addresses ?? [])
+
+const findAddress = (key: string | undefined) =>
+  key ? uiAddresses.value.find((address) => getAddressKey(address) === key) : undefined
+
+const currentAddress = computed(
+  () =>
+    findAddress(pickedHost.value) ??
+    uiAddresses.value.find((address) => address.url === openSystemUrl.value),
+)
+
+const currentUrl = computed(() => currentAddress.value?.url || openSystemUrl.value)
+
+const addressItems = computed((): NeSplitButtonItem[] => {
+  if (uiAddresses.value.length < 2) {
+    return []
+  }
+  return uiAddresses.value.map((address) => ({
+    id: getAddressKey(address),
+    label: getAddressLabel(address),
+    description: address.reachable ? undefined : t('system_detail.address_not_reachable'),
+  }))
+})
+
+const openSystem = (key: string | undefined) => {
+  const target = findAddress(key)?.url || currentUrl.value
+  if (target) {
+    openUrl(target)
   }
 }
 </script>
@@ -169,10 +260,9 @@ const openSystem = () => {
              tooltip would be out of reach of the keyboard. The text is also the
              name of the icon button, so the tooltip does not describe it a
              second time -->
-        <template v-if="isCheckingReachability">
-          <NeSpinner color="white" />
-          <span class="sr-only" role="status">{{ $t('system_detail.checking_reachability') }}</span>
-        </template>
+        <span v-if="isCheckingReachability" class="sr-only" role="status">
+          {{ $t('system_detail.checking_reachability') }}
+        </span>
         <NeTooltip
           v-if="isOpenSystemDisabled"
           class="flex"
@@ -232,17 +322,25 @@ const openSystem = () => {
             </p>
           </template>
         </NeTooltip>
-        <NeButton
+        <!-- the main part opens the address in use, the menu lists them all -->
+        <!-- as wide as the button, which takes its place once the check answers -->
+        <NeSkeleton v-if="isFirstReachabilityCheck" size="lg" class="w-52" />
+        <NeSplitButton
+          v-else
+          :model-value="currentAddress ? getAddressKey(currentAddress) : undefined"
+          :items="addressItems"
           kind="primary"
           :disabled="isOpenSystemDisabled"
+          :open-menu-aria-label="$t('system_detail.choose_address')"
           class="shrink-0"
-          @click="openSystem()"
+          @update:model-value="pickHost($event)"
+          @click="openSystem($event)"
         >
           <template #prefix>
             <FontAwesomeIcon :icon="faArrowUpRightFromSquare" aria-hidden="true" />
           </template>
           {{ openSystemLabel }}
-        </NeButton>
+        </NeSplitButton>
       </div>
     </div>
     <!-- no inventory notification -->

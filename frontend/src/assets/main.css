@@ -52,6 +52,9 @@
      before anyone needs to be told, and a flashing bar distracts more than it
      informs */
   --duration-loading-delay: 500ms;
+  /* the product logo written from left to right after signing in: the content
+     of the splash rather than a transition, so it takes its time */
+  --duration-sign-in-reveal: 900ms;
 
   /* animations */
   --animate-spin-relaxed: spin 1.5s linear infinite;

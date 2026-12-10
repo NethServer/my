@@ -145,20 +145,29 @@ Click on a system to view comprehensive information.
 
 The button at the top of the page opens the web interface of the system in a
 new tab: **Open NethServer**, **Open NethSecurity**, or **Open system** while
-the product is not known yet. The default address comes from the FQDN of the
-latest inventory:
+the product is not known yet. The addresses come from the latest inventory:
 
 - NethServer: `https://<fqdn>/cluster-admin`
-- NethSecurity: `https://<fqdn>:9090` (the check also tries port 443)
+- NethSecurity: the hostname, then the public IP address the firewall goes out
+  to the internet with, then the address of each WAN, so that a MultiWAN
+  firewall gets one address for each connection. Private addresses, such as a
+  WAN behind a NAT router, are left out. Each address is tried on the ports the
+  web interface is enabled on, 9090 and 443.
 
-My checks whether the address answers. The check runs from the My server, not
-from your browser: when it fails, an information icon next to the button
-explains why, but the button still works, because the system may open from
-your network, for example over a VPN. The button is disabled only while the
-address is unknown, before the first inventory.
+My checks which addresses answer, and the button opens the first one that
+does; the others are in **Other addresses**. The check runs from the My
+server, not from your browser: when no address answers, an information icon
+next to the button explains why, but the button still works, because the
+system may open from your network, for example over a VPN. The button is
+disabled only while the address is unknown, before the first inventory.
 
-If the web interface answers at another address, set it in **Web interface
-URL** when editing the system.
+The hostname is the one set on the firewall: when it is a short name, such as
+`fw`, or a name that only your internal DNS knows, it opens only from your
+network, or not at all. Opening the firewall by IP address works, but the
+browser warns that the certificate does not match the address. To open it by
+its public name, set the public name as hostname of the firewall, or set the
+address in **Web interface URL** when editing the system: a custom address is
+then the only one the button opens.
 
 #### Overview Tab
 
