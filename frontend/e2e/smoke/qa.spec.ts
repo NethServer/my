@@ -79,10 +79,12 @@ test.describe('authenticated surface', () => {
     await signIn(page, email!, password!)
 
     // The token exchange completed: this is the application's own JWT, so the
-    // backend, the database and the Logto wiring are all reachable.
+    // backend, the database and the Logto wiring are all reachable. Not just
+    // "not null": the login store writes an empty my_jwt as soon as it loads,
+    // so only a non-empty value proves the exchange answered.
     await expect
       .poll(() => page.evaluate(() => sessionStorage.getItem('my_jwt')), { timeout: 60_000 })
-      .not.toBeNull()
+      .toBeTruthy()
 
     await expect(page.getByRole('navigation')).toBeVisible()
   })

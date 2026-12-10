@@ -81,7 +81,7 @@ test.describe('a live session', () => {
 
     await expect
       .poll(() => page.evaluate(() => sessionStorage.getItem('my_jwt')), { timeout: 30_000 })
-      .not.toBeNull()
+      .toBeTruthy()
     await expect(page.getByRole('heading', { name: t('systems.title') })).toBeVisible()
     expect(signInDetours(visited), 'the re-mint should need no redirect').toEqual([])
   })
@@ -121,6 +121,6 @@ test.describe('a refusal mid-session', () => {
     expect((await listed).status()).toBe(200)
 
     await expect(page.getByRole('heading', { name: t('systems.title') })).toBeVisible()
-    expect(await page.evaluate(() => sessionStorage.getItem('my_jwt'))).not.toBeNull()
+    expect(await page.evaluate(() => sessionStorage.getItem('my_jwt'))).toBeTruthy()
   })
 })
