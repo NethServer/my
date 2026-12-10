@@ -300,6 +300,8 @@ jobs:
         LOGTO_BACKEND_APP_ID: ${{ secrets.E2E_LOGTO_BACKEND_APP_ID }}
         LOGTO_BACKEND_APP_SECRET: ${{ secrets.E2E_LOGTO_BACKEND_APP_SECRET }}
         LOGTO_API_RESOURCE: ${{ secrets.E2E_LOGTO_API_RESOURCE }}
+        OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
+        OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD }}
       working-directory: sync
       run: |
         set -euo pipefail
@@ -319,6 +321,12 @@ jobs:
         # No --cleanup: it deletes whatever the config does not define, and
         # this tenant also carries the applications the suite signs in with.
         make build
+
+        # The tenant is a Logto development one, which deletes its users every
+        # three months: `sync` refuses a tenant without the owner, and the
+        # suite signs in as the owner. Recreate it, when missing, with the
+        # credentials of the secrets, which therefore stay valid.
+        ./build/sync ensure-owner
         ./build/sync sync -c configs/config.yml
 
     - name: Provision the persona fixture

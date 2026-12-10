@@ -2,9 +2,9 @@
 # This file is used to force Docker service rebuilds in PR previews
 # Modify LAST_UPDATE to trigger rebuilds
 
-LAST_UPDATE=2026-12-04T12:48:29Z
+LAST_UPDATE=2026-12-04T13:27:45Z
 
 # Instructions:
 # 1. To force rebuild of Docker services in a PR, update LAST_UPDATE
-# 2. Run: perl -i -pe "s/LAST_UPDATE=2026-12-04T12:48:29Z
+# 2. Run: perl -i -pe "s/LAST_UPDATE=2026-12-04T13:27:45Z
 # 2. Commit and push changes to trigger Docker rebuilds

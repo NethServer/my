@@ -61,6 +61,7 @@
     "opens_in_new_window": "Si apre in una nuova finestra"
   },
   "shell": {
+    "product_logo": "Logo {product}",
     "open_sidebar": "Apri barra laterale",
     "close_sidebar": "Chiudi barra laterale",
     "show_notifications": "Mostra notifiche",
@@ -910,7 +911,12 @@
     "no_hardware_info_description": "Le informazioni hardware appariranno qui dopo che il sistema avrà inviato almeno un inventario.",
     "system_address_unknown": "L'indirizzo del sistema non è ancora noto: arriva con il primo inventario.",
     "system_not_reachable": "My Nethesis non è riuscito a raggiungere il sistema da internet. Potrebbe comunque aprirsi dalla tua rete, ad esempio tramite VPN.",
-    "system_not_reachable_edit": "Se risponde a un indirizzo diverso, impostalo come @:{'systems.ui_url'} in {editSystem}."
+    "system_not_reachable_edit": "Se risponde a un indirizzo diverso, impostalo come @:{'systems.ui_url'} in {editSystem}.",
+    "choose_address": "Scegli indirizzo",
+    "address_hostname": "{host} (nome host)",
+    "address_public_ip": "{host} (indirizzo IP pubblico)",
+    "address_wan": "{host} (WAN {interface})",
+    "address_not_reachable": "Nessuna risposta"
   },
   "application_detail": {
     "title": "Dettaglio applicazione",

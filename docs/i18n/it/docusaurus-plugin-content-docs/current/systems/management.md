@@ -140,20 +140,31 @@ Cliccando su un sistema si accede alle informazioni complete.
 
 Il pulsante in alto nella pagina apre l'interfaccia web del sistema in una
 nuova scheda: **Apri NethServer**, **Apri NethSecurity**, oppure **Apri
-sistema** finché il prodotto non è noto. L'indirizzo predefinito deriva
-dall'FQDN dell'ultimo inventario:
+sistema** finché il prodotto non è noto. Gli indirizzi derivano dall'ultimo
+inventario:
 
 - NethServer: `https://<fqdn>/cluster-admin`
-- NethSecurity: `https://<fqdn>:9090` (la verifica prova anche la porta 443)
+- NethSecurity: il nome host, poi l'indirizzo IP pubblico con cui il firewall
+  esce su internet, poi l'indirizzo di ogni WAN, così un firewall MultiWAN ha
+  un indirizzo per ogni connessione. Gli indirizzi privati, come una WAN dietro
+  un router con NAT, vengono esclusi. Ogni indirizzo viene provato sulle porte
+  su cui è attiva l'interfaccia web, 9090 e 443.
 
-My verifica se l'indirizzo risponde. La verifica parte dal server di My, non
-dal tuo browser: se fallisce, un'icona di informazioni accanto al pulsante ne
-spiega il motivo, ma il pulsante funziona comunque, perché il sistema potrebbe
-aprirsi dalla tua rete, ad esempio tramite VPN. Il pulsante è disabilitato
-solo finché l'indirizzo non è noto, prima del primo inventario.
+My verifica quali indirizzi rispondono e il pulsante apre il primo che
+risponde; gli altri sono in **Altri indirizzi**. La verifica parte dal server
+di My, non dal tuo browser: se nessun indirizzo risponde, un'icona di
+informazioni accanto al pulsante ne spiega il motivo, ma il pulsante funziona
+comunque, perché il sistema potrebbe aprirsi dalla tua rete, ad esempio tramite
+VPN. Il pulsante è disabilitato solo finché l'indirizzo non è noto, prima del
+primo inventario.
 
-Se l'interfaccia web risponde a un altro indirizzo, impostalo in **URL
-dell'interfaccia web** modificando il sistema.
+Il nome host è quello impostato sul firewall: se è un nome corto, come `fw`, o
+un nome che conosce solo il tuo DNS interno, si apre solo dalla tua rete, o per
+niente. Aprire il firewall con l'indirizzo IP funziona, ma il browser avvisa
+che il certificato non corrisponde all'indirizzo. Per aprirlo con il suo nome
+pubblico, imposta il nome pubblico come nome host del firewall, oppure imposta
+l'indirizzo in **URL dell'interfaccia web** modificando il sistema: un
+indirizzo personalizzato è poi l'unico che il pulsante apre.
 
 #### Tab Panoramica
 
