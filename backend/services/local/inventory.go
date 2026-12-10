@@ -367,13 +367,36 @@ func (s *LocalInventoryService) GetUIAddressFacts(systemID string) (*models.UIAd
 	return parseUIAddressFacts(defaultIPv4.String, uiRaw, networksRaw), nil
 }
 
-type inventoryNetwork struct {
-	Props struct {
-		Interface string `json:"interface"`
-		Zone      string `json:"zone"`
-		Role      string `json:"role"`
-		IPAddr    string `json:"ipaddr"`
-	} `json:"props"`
+// inventoryNetworkProps keeps every field raw: a device whose values have an
+// unexpected shape, such as a list of addresses, must not stop the others
+// from being read
+type inventoryNetworkProps struct {
+	Interface json.RawMessage `json:"interface"`
+	Zone      json.RawMessage `json:"zone"`
+	Role      json.RawMessage `json:"role"`
+	IPAddr    json.RawMessage `json:"ipaddr"`
+}
+
+// rawString is the value of a JSON string, or the first string of a JSON list,
+// as the address of an interface can be a list with more than one; empty for
+// anything else
+func rawString(raw json.RawMessage) string {
+	var value string
+	if json.Unmarshal(raw, &value) == nil {
+		return strings.TrimSpace(value)
+	}
+	var values []json.RawMessage
+	if json.Unmarshal(raw, &values) == nil && len(values) > 0 {
+		return rawString(values[0])
+	}
+	return ""
+}
+
+// wanIP is the address of a WAN without the prefix length that a static
+// address may carry (198.51.100.7/24)
+func wanIP(raw json.RawMessage) string {
+	ip, _, _ := strings.Cut(rawString(raw), "/")
+	return ip
 }
 
 func parseUIAddressFacts(defaultIPv4 string, uiRaw, networksRaw []byte) *models.UIAddressFacts {
@@ -388,8 +411,9 @@ func parseUIAddressFacts(defaultIPv4 string, uiRaw, networksRaw []byte) *models.
 	}
 
 	// the configuration is an object keyed by device name: sort the devices so
-	// that the WANs come in a stable order
-	var networks map[string]inventoryNetwork
+	// that the WANs come in a stable order. Each device is decoded on its own,
+	// so that one with an unexpected shape is skipped alone
+	var networks map[string]json.RawMessage
 	if len(networksRaw) > 0 && json.Unmarshal(networksRaw, &networks) == nil {
 		devices := make([]string, 0, len(networks))
 		for device := range networks {
@@ -397,17 +421,25 @@ func parseUIAddressFacts(defaultIPv4 string, uiRaw, networksRaw []byte) *models.
 		}
 		sort.Strings(devices)
 		for _, device := range devices {
-			props := networks[device].Props
-			// older releases mark a WAN with role "red" and leave the interface out
-			isWAN := props.Zone == "wan" || (props.Zone == "" && props.Role == "red")
-			if !isWAN || props.IPAddr == "" {
+			var network struct {
+				Props inventoryNetworkProps `json:"props"`
+			}
+			if json.Unmarshal(networks[device], &network) != nil {
 				continue
 			}
-			iface := props.Interface
+			props := network.Props
+			zone, role := rawString(props.Zone), rawString(props.Role)
+			// older releases mark a WAN with role "red" and leave the interface out
+			isWAN := zone == "wan" || (zone == "" && role == "red")
+			ip := wanIP(props.IPAddr)
+			if !isWAN || ip == "" {
+				continue
+			}
+			iface := rawString(props.Interface)
 			if iface == "" {
 				iface = device
 			}
-			facts.WANs = append(facts.WANs, models.UIWAN{Interface: iface, IP: props.IPAddr})
+			facts.WANs = append(facts.WANs, models.UIWAN{Interface: iface, IP: ip})
 		}
 	}
 	return facts
