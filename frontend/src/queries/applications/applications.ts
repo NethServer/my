@@ -34,7 +34,7 @@ export const useApplications = defineQuery(() => {
   // "Managed by": the applications whose company sits anywhere in the subtree
   // of these organizations (ANDed with organizationFilter)
   const parentOrganizationFilter = ref<NeDropdownFilterV2Option[]>([])
-  // the labels shown come from the options of the table. No certification
+  // the labels shown come from the options of the table. None or both
   // selected means every application
   const certificationFilter = ref<NeDropdownFilterV2Option[]>(
     DEFAULT_CERTIFICATIONS.map((id) => ({ id, label: id })),
@@ -176,6 +176,10 @@ export const useApplications = defineQuery(() => {
     userDomainFilter.value = values.map((id) => ({ id, label: id }))
   }
 
+  const resetCertificationFilter = () => {
+    setCertificationFilter(DEFAULT_CERTIFICATIONS)
+  }
+
   const clearFilters = () => {
     textFilter.value = ''
     typeFilter.value = []
@@ -183,7 +187,7 @@ export const useApplications = defineQuery(() => {
     systemFilter.value = []
     organizationFilter.value = []
     parentOrganizationFilter.value = []
-    setCertificationFilter(DEFAULT_CERTIFICATIONS)
+    resetCertificationFilter()
     setUserDomainFilter(DEFAULT_USER_DOMAINS)
   }
 
@@ -205,6 +209,7 @@ export const useApplications = defineQuery(() => {
     userDomains,
     setCertificationFilter,
     setUserDomainFilter,
+    resetCertificationFilter,
     debouncedTextFilter,
     sortBy,
     sortDescending,

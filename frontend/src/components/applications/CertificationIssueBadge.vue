@@ -22,9 +22,15 @@ const issue = computed(() => getCertificationIssue(props.application))
     placement="top"
   >
     <template #trigger>
-      <NeBadgeV2 :kind="issue === 'unofficial_image' ? 'amber' : 'gray'" size="xs">
-        {{ $t(`applications.${issue}`) }}
-      </NeBadgeV2>
+      <!-- a button, so that the keyboard reaches the tooltip -->
+      <button
+        type="button"
+        class="focus-visible:ring-primary-500 dark:focus-visible:ring-primary-300 flex rounded-full focus-visible:ring-2 focus-visible:outline-hidden"
+      >
+        <NeBadgeV2 :kind="issue === 'unofficial_image' ? 'amber' : 'gray'" size="xs">
+          {{ $t(`applications.${issue}`) }}
+        </NeBadgeV2>
+      </button>
     </template>
     <template #content>
       {{ $t(`applications.${issue}_tooltip`) }}

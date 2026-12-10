@@ -10,7 +10,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
@@ -42,27 +41,15 @@ const applicationOnLiveSystem = "EXISTS (SELECT 1 FROM systems s2 WHERE s2.id = 
 const certifiedApplication = "a.deleted_at IS NULL AND a.is_user_facing = TRUE AND (a.inventory_data->>'certification_level')::int IN (4, 5)"
 
 // Values of the certification filter of the applications views. The certified
-// ones (certification_level 4 or 5) are the default everywhere; among the
-// others, uncertified are the applications of our products and community the
-// rest, from the community or a third-party repository.
+// ones (certification_level 4 or 5) are the default everywhere; uncertified are
+// all the others: our products, community and third-party applications.
 const (
 	ApplicationCertificationCertified   = "certified"
 	ApplicationCertificationUncertified = "uncertified"
-	ApplicationCertificationCommunity   = "community"
 	ApplicationCertificationAll         = "all"
 )
 
 const notCertifiedApplication = "COALESCE((a.inventory_data->>'certification_level')::int, 0) NOT IN (4, 5)"
-
-// ourApplications is the SQL list of the applications of our products.
-var ourApplications = func() string {
-	names := make([]string, 0, len(models.OfficialApplicationImages))
-	for name := range models.OfficialApplicationImages {
-		names = append(names, "'"+name+"'")
-	}
-	sort.Strings(names)
-	return "(" + strings.Join(names, ", ") + ")"
-}()
 
 // Values of the user domain filter of the applications list.
 const (
@@ -72,7 +59,7 @@ const (
 
 func ValidApplicationCertification(v string) bool {
 	switch v {
-	case ApplicationCertificationCertified, ApplicationCertificationUncertified, ApplicationCertificationCommunity, ApplicationCertificationAll:
+	case ApplicationCertificationCertified, ApplicationCertificationUncertified, ApplicationCertificationAll:
 		return true
 	}
 	return false
@@ -82,38 +69,28 @@ func ValidApplicationUserDomain(v string) bool {
 	return v == ApplicationUserDomainBound || v == ApplicationUserDomainUnbound
 }
 
-// applicationCertificationClause filters "applications a" on any of the given
-// certifications: none means certified, all (or the three of them) no filter.
+// applicationCertificationClause filters "applications a" on the given
+// certifications: none means certified; all (or both of them) no filter.
 func applicationCertificationClause(certifications []string) string {
-	certified := "(a.inventory_data->>'certification_level')::int IN (4, 5)"
-	if len(certifications) == 0 {
-		return " AND " + certified
-	}
-
-	conditions := map[string]string{
-		ApplicationCertificationCertified:   certified,
-		ApplicationCertificationUncertified: notCertifiedApplication + " AND a.instance_of IN " + ourApplications,
-		ApplicationCertificationCommunity:   notCertifiedApplication + " AND a.instance_of NOT IN " + ourApplications,
-	}
-	var parts []string
-	for _, name := range []string{ApplicationCertificationCertified, ApplicationCertificationUncertified, ApplicationCertificationCommunity} {
-		for _, c := range certifications {
-			if c == ApplicationCertificationAll {
-				return ""
-			}
-			if c == name {
-				parts = append(parts, "("+conditions[name]+")")
-				break
-			}
+	hasCertified, hasUncertified := false, false
+	for _, c := range certifications {
+		switch c {
+		case ApplicationCertificationAll:
+			return ""
+		case ApplicationCertificationCertified:
+			hasCertified = true
+		case ApplicationCertificationUncertified:
+			hasUncertified = true
 		}
 	}
-	if len(parts) == 0 {
-		return " AND " + certified
-	}
-	if len(parts) == len(conditions) {
+	switch {
+	case hasCertified && hasUncertified:
 		return ""
+	case hasUncertified:
+		return " AND " + notCertifiedApplication
+	default:
+		return " AND (a.inventory_data->>'certification_level')::int IN (4, 5)"
 	}
-	return " AND (" + strings.Join(parts, " OR ") + ")"
 }
 
 // applicationUserDomainClause filters "applications a" on being bound to a

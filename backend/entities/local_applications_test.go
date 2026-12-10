@@ -139,20 +139,16 @@ func TestListSearchFollowsRBACSystemFilterPlaceholder(t *testing.T) {
 }
 
 func TestApplicationCertificationClause(t *testing.T) {
-	certified := "(a.inventory_data->>'certification_level')::int IN (4, 5)"
-	ours := "('mail', 'nethvoice', 'nextcloud', 'roundcubemail', 'samba', 'webtop')"
-	uncertified := "(" + notCertifiedApplication + " AND a.instance_of IN " + ours + ")"
-	community := "(" + notCertifiedApplication + " AND a.instance_of NOT IN " + ours + ")"
+	certified := " AND (a.inventory_data->>'certification_level')::int IN (4, 5)"
 
-	assert.Equal(t, " AND "+certified, applicationCertificationClause(nil), "certified is the default")
-	assert.Equal(t, " AND (("+certified+"))", applicationCertificationClause([]string{ApplicationCertificationCertified}))
-	assert.Equal(t, " AND ("+uncertified+")", applicationCertificationClause([]string{ApplicationCertificationUncertified}))
-	assert.Equal(t, " AND ("+uncertified+" OR "+community+")",
-		applicationCertificationClause([]string{ApplicationCertificationCommunity, ApplicationCertificationUncertified}))
+	assert.Equal(t, certified, applicationCertificationClause(nil), "certified is the default")
+	assert.Equal(t, certified, applicationCertificationClause([]string{ApplicationCertificationCertified}))
+	// uncertified keeps every other application: our products, community and third party
+	assert.Equal(t, " AND "+notCertifiedApplication, applicationCertificationClause([]string{ApplicationCertificationUncertified}))
 	assert.Equal(t, "", applicationCertificationClause([]string{ApplicationCertificationAll}))
 	assert.Equal(t, "", applicationCertificationClause([]string{ApplicationCertificationCertified, ApplicationCertificationAll}))
 	assert.Equal(t, "", applicationCertificationClause([]string{
-		ApplicationCertificationCertified, ApplicationCertificationUncertified, ApplicationCertificationCommunity,
+		ApplicationCertificationUncertified, ApplicationCertificationCertified,
 	}))
 }
 
