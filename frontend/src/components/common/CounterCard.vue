@@ -118,7 +118,12 @@ const formattedCounter = computed(() => {
            title: centered on it, as in the application card -->
       <div :class="['flex gap-3', $slots.icon ? 'items-center' : 'items-start']">
         <slot name="icon">
-          <FontAwesomeIcon v-if="icon" :icon="icon" class="text-secondary-neutral size-5" />
+          <!-- as tall as one line of the title, so the icon stays centered on its first line
+               in the compact density too, where the icon shrinks with the spacing and the
+               title does not; text-base gives the title's line height to 1lh -->
+          <span v-if="icon" class="flex h-lh shrink-0 items-center text-base">
+            <FontAwesomeIcon :icon="icon" class="text-secondary-neutral size-5" />
+          </span>
         </slot>
         <!--
           The title and its tooltip flow as one line of text, so the tooltip
