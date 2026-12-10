@@ -994,7 +994,7 @@
     "system_address_unknown": "The address of the system is not known yet: it comes with its first inventory.",
     "system_not_reachable": "My Nethesis could not reach the system from the internet. It may still open from your network, for example over a VPN.",
     "system_not_reachable_edit": "If it answers at a different address, set it as @:{'systems.ui_url'} in {editSystem}.",
-    "other_addresses": "Other addresses",
+    "choose_address": "Choose address",
     "address_hostname": "{host} (hostname)",
     "address_public_ip": "{host} (public IP address)",
     "address_wan": "{host} (WAN {interface})",

@@ -912,7 +912,7 @@
     "system_address_unknown": "L'indirizzo del sistema non è ancora noto: arriva con il primo inventario.",
     "system_not_reachable": "My Nethesis non è riuscito a raggiungere il sistema da internet. Potrebbe comunque aprirsi dalla tua rete, ad esempio tramite VPN.",
     "system_not_reachable_edit": "Se risponde a un indirizzo diverso, impostalo come @:{'systems.ui_url'} in {editSystem}.",
-    "other_addresses": "Altri indirizzi",
+    "choose_address": "Scegli indirizzo",
     "address_hostname": "{host} (nome host)",
     "address_public_ip": "{host} (indirizzo IP pubblico)",
     "address_wan": "{host} (WAN {interface})",

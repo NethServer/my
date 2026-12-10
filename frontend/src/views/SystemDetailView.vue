@@ -321,7 +321,7 @@ const openSystem = (url: string | undefined) => {
           :items="addressItems"
           kind="primary"
           :disabled="isOpenSystemDisabled"
-          :open-menu-aria-label="$t('system_detail.other_addresses')"
+          :open-menu-aria-label="$t('system_detail.choose_address')"
           class="shrink-0"
           @update:model-value="pickUrl($event)"
           @click="openSystem($event)"
