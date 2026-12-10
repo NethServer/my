@@ -129,14 +129,11 @@ function getKebabMenuItems() {
             {{ $t('applications.certification') }}
           </template>
           <template #data>
-            <div class="flex flex-wrap items-center gap-2">
-              {{
-                isCertified(applicationDetail.data)
-                  ? $t('applications.certified')
-                  : $t('applications.not_certified')
-              }}
-              <CertificationIssueBadge :application="applicationDetail.data" />
-            </div>
+            <template v-if="isCertified(applicationDetail.data)">
+              {{ $t('applications.certified') }}
+            </template>
+            <!-- not certified: the badge says why -->
+            <CertificationIssueBadge v-else :application="applicationDetail.data" />
           </template>
         </DataItem>
         <DataItem v-if="applicationDetail.data.source">
