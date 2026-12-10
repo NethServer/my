@@ -81,6 +81,7 @@ const {
   certifications,
   userDomains,
   resetCertificationFilter,
+  setCertificationFilter,
   sortBy,
   sortDescending,
   clearFilters,
@@ -244,6 +245,24 @@ const goToApplicationDetails = (application: Application) => {
             :placeholder="$t('applications.filter_applications')"
             class="max-w-48 sm:max-w-sm"
           />
+          <!-- first, as the options of Type and Version depend on it. Certified
+               applications only by default, so it resets instead of clearing;
+               none or both selected show every application -->
+          <NeDropdownFilterV2
+            v-model="certificationFilter"
+            kind="checkbox"
+            :label="t('applications.certification')"
+            :options="certificationFilterOptions"
+            :show-clear-filter="false"
+            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
+            :no-options-label="t('ne_dropdown_filter.no_options')"
+            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
+            :clear-search-label="t('ne_dropdown_filter.clear_search')"
+            :custom-action-label="t('ne_dropdown_filter.reset_selection')"
+            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+            @custom-action="resetCertificationFilter"
+          />
           <NeDropdownFilterV2
             v-model="typeFilter"
             kind="checkbox"
@@ -286,23 +305,6 @@ const goToApplicationDetails = (application: Application) => {
             :organization-types="['distributor', 'reseller']"
             :label="t('organizations.parent_company')"
           />
-          <!-- certified applications only by default, so it resets instead of
-                 clearing; none or both selected show every application -->
-          <NeDropdownFilterV2
-            v-model="certificationFilter"
-            kind="checkbox"
-            :label="t('applications.certification')"
-            :options="certificationFilterOptions"
-            :show-clear-filter="false"
-            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-            :no-options-label="t('ne_dropdown_filter.no_options')"
-            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-            :clear-search-label="t('ne_dropdown_filter.clear_search')"
-            :custom-action-label="t('ne_dropdown_filter.reset_selection')"
-            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-            @custom-action="resetCertificationFilter"
-          />
           <!-- nothing selected by default; none or both selected show every application -->
           <NeDropdownFilterV2
             v-model="userDomainFilter"
@@ -340,14 +342,18 @@ const goToApplicationDetails = (application: Application) => {
         </div>
       </div>
     </div>
-    <!-- empty state: nothing with the default filters -->
+    <!-- empty state: no certified application, with the default filters -->
     <NeEmptyState
       v-if="isNoDataEmptyStateShown"
-      :title="$t('applications.no_applications')"
-      :description="$t('applications.no_applications_description')"
+      :title="$t('applications.no_certified_applications')"
+      :description="$t('applications.no_certified_applications_description')"
       :icon="faGridOne"
       class="bg-white dark:bg-gray-950"
-    />
+    >
+      <NeButton kind="tertiary" @click="setCertificationFilter([])">
+        {{ $t('applications.show_all_applications') }}
+      </NeButton>
+    </NeEmptyState>
     <!-- no application matching filter -->
     <NeEmptyState
       v-else-if="isNoMatchEmptyStateShown"
