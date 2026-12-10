@@ -173,6 +173,14 @@ Push RBAC configuration from YAML to Logto:
 ./build/sync sync --cleanup                          # Remove undefined resources
 ```
 
+### ensure-owner
+
+Create the `owner` user, with the Owner user role and the Owner organization, when the tenant has none. An existing owner is left as it is, password included. A Logto development tenant deletes its users every three months: the end-to-end workflow runs this before `sync sync`, so that the owner comes back with the credentials of its secrets. The email and the password come from the environment, never from a flag:
+
+```bash
+OWNER_EMAIL=owner@example.com OWNER_PASSWORD='...' ./build/sync ensure-owner
+```
+
 ### pull
 
 Reverse sync from Logto to local database (disaster recovery):
