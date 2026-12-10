@@ -831,7 +831,7 @@ func CheckSystemReachability(c *gin.Context) {
 	// resolve to a public address for the check above and to a private one for
 	// the connection (DNS rebinding).
 	dialer := &net.Dialer{
-		Timeout: 3 * time.Second,
+		Timeout: 5 * time.Second,
 		Control: func(_, address string, _ syscall.RawConn) error {
 			host, _, err := net.SplitHostPort(address)
 			if err != nil {
@@ -845,7 +845,7 @@ func CheckSystemReachability(c *gin.Context) {
 		},
 	}
 	client := &http.Client{
-		Timeout: 3 * time.Second,
+		Timeout: 5 * time.Second,
 		Transport: &http.Transport{
 			DialContext:     dialer.DialContext,
 			Proxy:           nil,
