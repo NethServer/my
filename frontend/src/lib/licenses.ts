@@ -69,7 +69,14 @@ export const getLicensesListRoute = (
   if (product === 'nethvoice' && canReadApplications()) {
     return {
       name: 'applications',
-      query: { ...scopeQuery, type: 'nethvoice', type_name: LICENSED_PRODUCT_NAMES.nethvoice },
+      // a license is an instance bound to a user domain, certified or not
+      query: {
+        ...scopeQuery,
+        type: 'nethvoice',
+        type_name: LICENSED_PRODUCT_NAMES.nethvoice,
+        certification: 'all',
+        user_domain: 'bound',
+      },
     }
   }
   return undefined

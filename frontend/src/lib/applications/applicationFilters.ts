@@ -4,6 +4,11 @@
 import axios from 'axios'
 import { API_URL } from '../config'
 import { useLoginStore } from '@/stores/login'
+import {
+  DEFAULT_CERTIFICATIONS,
+  getCertificationParams,
+  type ApplicationCertification,
+} from './applications'
 import type {
   NeDropdownFilterV2Option,
   NeDropdownFilterV2OptionGroup,
@@ -51,12 +56,20 @@ interface ApplicationFiltersResponse {
   data: ApplicationFiltersData
 }
 
-export const getApplicationFilters = () => {
+// the types and versions offered follow the certification filter of the list
+export const getApplicationFilters = (
+  certifications: ApplicationCertification[] = DEFAULT_CERTIFICATIONS,
+) => {
   const loginStore = useLoginStore()
+  const searchParams = new URLSearchParams()
+  getCertificationParams(certifications).forEach((certification) => {
+    searchParams.append('certification', certification)
+  })
 
   return axios
     .get<ApplicationFiltersResponse>(`${API_URL}/${APPLICATION_FILTERS_PATH}`, {
       headers: { Authorization: `Bearer ${loginStore.jwtToken}` },
+      params: searchParams,
     })
     .then((res) => res.data.data)
 }

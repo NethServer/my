@@ -28,6 +28,7 @@ import {
   type SortEvent,
   type NeDropdownItem,
   NeDropdownFilterV2,
+  type NeDropdownFilterV2Option,
   NeSortDropdown,
 } from '@nethesis/vue-components'
 import { computed, ref, watch } from 'vue'
@@ -41,11 +42,15 @@ import { useApplications } from '@/queries/applications/applications'
 import {
   getDisplayName,
   getFqdns,
+  isCertified,
+  isDefaultCertifications,
+  isDefaultUserDomains,
   isUpdateAvailable,
   type Application,
 } from '@/lib/applications/applications'
 import ClickToCopy from '@/components/common/ClickToCopy.vue'
 import ApplicationLogo from './ApplicationLogo.vue'
+import CertificationIssueBadge from './CertificationIssueBadge.vue'
 import { faGridOne } from '@nethesis/nethesis-solid-svg-icons'
 import AssignOrganizationDrawer from './AssignOrganizationDrawer.vue'
 import SetNotesDrawer from './SetNotesDrawer.vue'
@@ -71,6 +76,12 @@ const {
   systemFilter,
   organizationFilter,
   parentOrganizationFilter,
+  certificationFilter,
+  userDomainFilter,
+  certifications,
+  userDomains,
+  resetCertificationFilter,
+  setCertificationFilter,
   sortBy,
   sortDescending,
   clearFilters,
@@ -119,6 +130,16 @@ const versionFilterOptions = computed(() => {
   }
 })
 
+const certificationFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
+  { id: 'certified', label: t('applications.certified_applications') },
+  { id: 'uncertified', label: t('applications.uncertified_applications') },
+])
+
+const userDomainFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
+  { id: 'bound', label: t('applications.with_user_domain') },
+  { id: 'unbound', label: t('applications.without_user_domain') },
+])
+
 const isFiltered = computed(() => {
   return (
     !!debouncedTextFilter.value ||
@@ -126,7 +147,9 @@ const isFiltered = computed(() => {
     !!versionFilter.value.length ||
     !!systemFilter.value.length ||
     !!organizationFilter.value.length ||
-    !!parentOrganizationFilter.value.length
+    !!parentOrganizationFilter.value.length ||
+    !isDefaultCertifications(certifications.value) ||
+    !isDefaultUserDomains(userDomains.value)
   )
 })
 
@@ -209,241 +232,283 @@ const goToApplicationDetails = (application: Application) => {
       :description="state.error.message"
       class="mb-6"
     />
-    <!-- empty state -->
-    <NeEmptyState
-      v-if="isNoDataEmptyStateShown"
-      :title="$t('applications.no_applications')"
-      :description="$t('applications.no_applications_description')"
-      :icon="faGridOne"
-      class="bg-white dark:bg-gray-950"
-    />
-    <template v-if="!isNoDataEmptyStateShown">
-      <!-- table toolbar -->
-      <div class="mb-6 flex items-center gap-4">
-        <div class="flex w-full items-end justify-between gap-4">
-          <!-- filters -->
-          <div class="flex flex-wrap items-center gap-4">
-            <!-- text filter -->
-            <NeTextInput
-              v-model="textFilter"
-              @blur="textFilter = textFilter.trim()"
-              is-search
-              :placeholder="$t('applications.filter_applications')"
-              class="max-w-48 sm:max-w-sm"
-            />
-            <NeDropdownFilterV2
-              v-model="typeFilter"
-              kind="checkbox"
-              :disabled="applicationFiltersState.status === 'pending'"
-              :label="t('applications.type')"
-              :options="typeFilterOptions"
-              show-options-filter
-              :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-              :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-              :no-options-label="t('ne_dropdown_filter.no_options')"
-              :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-              :clear-search-label="t('ne_dropdown_filter.clear_search')"
-              :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-            />
-            <NeDropdownFilterV2
-              v-model="versionFilter"
-              kind="checkbox"
-              :disabled="applicationFiltersState.status === 'pending'"
-              :label="t('applications.version')"
-              :options="versionFilterOptions"
-              show-options-filter
-              :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-              :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-              :no-options-label="t('ne_dropdown_filter.no_options')"
-              :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-              :clear-search-label="t('ne_dropdown_filter.clear_search')"
-              :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-            />
-            <SystemDropdownFilter v-model="systemFilter" id-field="id" />
-            <OrganizationDropdownFilter
-              v-if="!isUserCustomer()"
-              v-model="organizationFilter"
-              show-no-company-option
-              :label="t('applications.assigned_company')"
-            />
-            <!-- Managed by filter: the subtree the application's company sits in -->
-            <OrganizationDropdownFilter
-              v-if="canSeeParentOfCustomers()"
-              v-model="parentOrganizationFilter"
-              :organization-types="['distributor', 'reseller']"
-              :label="t('organizations.parent_company')"
-            />
-            <!-- sort dropdown -->
-            <NeSortDropdown
-              v-model:sort-key="sortBy"
-              v-model:sort-descending="sortDescending"
-              :label="t('sort.sort')"
-              :options="[
-                { id: 'display_name', label: t('applications.name') },
-                { id: 'instance_of', label: t('applications.type') },
-                { id: 'version', label: t('applications.version') },
-                { id: 'system_name', label: t('systems.system') },
-                { id: 'organization_name', label: t('applications.assigned_company') },
-              ]"
-              :open-menu-aria-label="t('ne_dropdown.open_menu')"
-              :sort-by-label="t('sort.sort_by')"
-              :sort-direction-label="t('sort.direction')"
-              :ascending-label="t('sort.ascending')"
-              :descending-label="t('sort.descending')"
-            />
-            <NeButton kind="tertiary" @click="clearFilters">
-              {{ t('common.reset_filters') }}
-            </NeButton>
-          </div>
+    <!-- table toolbar: always shown, as the list opens on default filters -->
+    <div class="mb-6 flex items-center gap-4">
+      <div class="flex w-full items-end justify-between gap-4">
+        <!-- filters -->
+        <div class="flex flex-wrap items-center gap-4">
+          <!-- text filter -->
+          <NeTextInput
+            v-model="textFilter"
+            @blur="textFilter = textFilter.trim()"
+            is-search
+            :placeholder="$t('applications.filter_applications')"
+            class="max-w-48 sm:max-w-sm"
+          />
+          <!-- first, as the options of Type and Version depend on it. Certified
+               applications only by default, so it resets instead of clearing;
+               none or both selected show every application -->
+          <NeDropdownFilterV2
+            v-model="certificationFilter"
+            kind="checkbox"
+            :label="t('applications.certification')"
+            :options="certificationFilterOptions"
+            :show-clear-filter="false"
+            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
+            :no-options-label="t('ne_dropdown_filter.no_options')"
+            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
+            :clear-search-label="t('ne_dropdown_filter.clear_search')"
+            :custom-action-label="t('ne_dropdown_filter.reset_selection')"
+            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+            @custom-action="resetCertificationFilter"
+          />
+          <NeDropdownFilterV2
+            v-model="typeFilter"
+            kind="checkbox"
+            :disabled="applicationFiltersState.status === 'pending'"
+            :label="t('applications.type')"
+            :options="typeFilterOptions"
+            show-options-filter
+            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
+            :no-options-label="t('ne_dropdown_filter.no_options')"
+            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
+            :clear-search-label="t('ne_dropdown_filter.clear_search')"
+            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+          />
+          <NeDropdownFilterV2
+            v-model="versionFilter"
+            kind="checkbox"
+            :disabled="applicationFiltersState.status === 'pending'"
+            :label="t('applications.version')"
+            :options="versionFilterOptions"
+            show-options-filter
+            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
+            :no-options-label="t('ne_dropdown_filter.no_options')"
+            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
+            :clear-search-label="t('ne_dropdown_filter.clear_search')"
+            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+          />
+          <SystemDropdownFilter v-model="systemFilter" id-field="id" />
+          <OrganizationDropdownFilter
+            v-if="!isUserCustomer()"
+            v-model="organizationFilter"
+            show-no-company-option
+            :label="t('applications.assigned_company')"
+          />
+          <!-- Managed by filter: the subtree the application's company sits in -->
+          <OrganizationDropdownFilter
+            v-if="canSeeParentOfCustomers()"
+            v-model="parentOrganizationFilter"
+            :organization-types="['distributor', 'reseller']"
+            :label="t('organizations.parent_company')"
+          />
+          <!-- nothing selected by default; none or both selected show every application -->
+          <NeDropdownFilterV2
+            v-model="userDomainFilter"
+            kind="checkbox"
+            :label="t('applications.user_domain')"
+            :options="userDomainFilterOptions"
+            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
+            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
+            :no-options-label="t('ne_dropdown_filter.no_options')"
+            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
+            :clear-search-label="t('ne_dropdown_filter.clear_search')"
+            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+          />
+          <!-- sort dropdown -->
+          <NeSortDropdown
+            v-model:sort-key="sortBy"
+            v-model:sort-descending="sortDescending"
+            :label="t('sort.sort')"
+            :options="[
+              { id: 'display_name', label: t('applications.name') },
+              { id: 'instance_of', label: t('applications.type') },
+              { id: 'version', label: t('applications.version') },
+              { id: 'system_name', label: t('systems.system') },
+              { id: 'organization_name', label: t('applications.assigned_company') },
+            ]"
+            :open-menu-aria-label="t('ne_dropdown.open_menu')"
+            :sort-by-label="t('sort.sort_by')"
+            :sort-direction-label="t('sort.direction')"
+            :ascending-label="t('sort.ascending')"
+            :descending-label="t('sort.descending')"
+          />
+          <NeButton kind="tertiary" @click="clearFilters">
+            {{ t('common.reset_filters') }}
+          </NeButton>
         </div>
       </div>
-      <!-- no application matching filter -->
-      <NeEmptyState
-        v-if="isNoMatchEmptyStateShown"
-        :title="$t('applications.no_applications_found')"
-        :description="$t('common.try_changing_search_filters')"
-        :icon="faMagnifyingGlass"
-        class="bg-white dark:bg-gray-950"
+    </div>
+    <!-- empty state: no certified application, with the default filters -->
+    <NeEmptyState
+      v-if="isNoDataEmptyStateShown"
+      :title="$t('applications.no_certified_applications')"
+      :description="$t('applications.no_certified_applications_description')"
+      :icon="faGridOne"
+      class="bg-white dark:bg-gray-950"
+    >
+      <NeButton kind="tertiary" @click="setCertificationFilter([])">
+        {{ $t('applications.show_all_applications') }}
+      </NeButton>
+    </NeEmptyState>
+    <!-- no application matching filter -->
+    <NeEmptyState
+      v-else-if="isNoMatchEmptyStateShown"
+      :title="$t('applications.no_applications_found')"
+      :description="$t('common.try_changing_search_filters')"
+      :icon="faMagnifyingGlass"
+      class="bg-white dark:bg-gray-950"
+    >
+      <NeButton kind="tertiary" @click="clearFilters">
+        {{ $t('common.reset_filters') }}
+      </NeButton>
+    </NeEmptyState>
+    <UpdatingTableContainer
+      v-if="noEmptyStateShown"
+      :updating="asyncStatus === 'loading' && state.status !== 'pending'"
+    >
+      <NeTable
+        :sort-key="sortBy"
+        :sort-descending="sortDescending"
+        :aria-label="$t('applications.title')"
+        card-breakpoint="2xl"
+        :loading="state.status === 'pending'"
+        :skeleton-columns="6"
+        :skeleton-rows="7"
       >
-        <NeButton kind="tertiary" @click="clearFilters">
-          {{ $t('common.reset_filters') }}
-        </NeButton>
-      </NeEmptyState>
-      <UpdatingTableContainer
-        v-if="noEmptyStateShown"
-        :updating="asyncStatus === 'loading' && state.status !== 'pending'"
-      >
-        <NeTable
-          :sort-key="sortBy"
-          :sort-descending="sortDescending"
-          :aria-label="$t('applications.title')"
-          card-breakpoint="2xl"
-          :loading="state.status === 'pending'"
-          :skeleton-columns="6"
-          :skeleton-rows="7"
-        >
-          <NeTableHead>
-            <NeTableHeadCell sortable column-key="display_name" @sort="onSort">{{
-              $t('applications.name')
-            }}</NeTableHeadCell>
-            <NeTableHeadCell sortable column-key="instance_of" @sort="onSort">{{
-              $t('applications.type')
-            }}</NeTableHeadCell>
-            <NeTableHeadCell sortable column-key="version" @sort="onSort">{{
-              $t('applications.version')
-            }}</NeTableHeadCell>
-            <NeTableHeadCell>{{ $t('applications.fqdn') }}</NeTableHeadCell>
-            <NeTableHeadCell sortable column-key="system_name" @sort="onSort">{{
-              $t('systems.system')
-            }}</NeTableHeadCell>
-            <NeTableHeadCell sortable column-key="organization_name" @sort="onSort">{{
-              $t('applications.assigned_company')
-            }}</NeTableHeadCell>
-            <NeTableHeadCell>
-              <!-- no header for actions -->
-            </NeTableHeadCell>
-          </NeTableHead>
-          <NeTableBody>
-            <NeTableRow v-for="item in applicationsPage" :key="item.id">
-              <NeTableCell :data-label="$t('applications.name')">
-                <div class="flex items-center gap-1">
-                  <router-link
-                    :to="{ name: 'application_detail', params: { applicationId: item.id } }"
-                    class="cursor-pointer font-medium hover:underline"
+        <NeTableHead>
+          <NeTableHeadCell sortable column-key="display_name" @sort="onSort">{{
+            $t('applications.name')
+          }}</NeTableHeadCell>
+          <NeTableHeadCell sortable column-key="instance_of" @sort="onSort">{{
+            $t('applications.type')
+          }}</NeTableHeadCell>
+          <NeTableHeadCell sortable column-key="version" @sort="onSort">{{
+            $t('applications.version')
+          }}</NeTableHeadCell>
+          <NeTableHeadCell>{{ $t('applications.fqdn') }}</NeTableHeadCell>
+          <NeTableHeadCell sortable column-key="system_name" @sort="onSort">{{
+            $t('systems.system')
+          }}</NeTableHeadCell>
+          <NeTableHeadCell sortable column-key="organization_name" @sort="onSort">{{
+            $t('applications.assigned_company')
+          }}</NeTableHeadCell>
+          <NeTableHeadCell>
+            <!-- no header for actions -->
+          </NeTableHeadCell>
+        </NeTableHead>
+        <NeTableBody>
+          <NeTableRow v-for="item in applicationsPage" :key="item.id">
+            <NeTableCell :data-label="$t('applications.name')">
+              <div class="flex items-center gap-1">
+                <router-link
+                  :to="{ name: 'application_detail', params: { applicationId: item.id } }"
+                  class="cursor-pointer font-medium hover:underline"
+                >
+                  {{ getDisplayName(item) }}
+                </router-link>
+                <NotesIcon v-if="item.notes?.trim()" :notes="item.notes" />
+              </div>
+            </NeTableCell>
+            <NeTableCell :data-label="$t('applications.type')">
+              <div class="flex items-center gap-2">
+                <ApplicationLogo :app="item.instance_of" />
+                <div class="flex flex-col items-start gap-0.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium">
+                      {{ item.name || '-' }}
+                    </span>
+                    <CertificationIssueBadge :application="item" />
+                  </div>
+                  <!-- an application that is not certified: show the image it runs -->
+                  <span
+                    v-if="!isCertified(item) && item.source"
+                    class="text-tertiary-neutral text-sm wrap-anywhere"
                   >
-                    {{ getDisplayName(item) }}
-                  </router-link>
-                  <NotesIcon v-if="item.notes?.trim()" :notes="item.notes" />
-                </div>
-              </NeTableCell>
-              <NeTableCell :data-label="$t('applications.type')">
-                <div class="flex items-center gap-2">
-                  <ApplicationLogo :app="item.instance_of" />
-                  <span class="font-medium">
-                    {{ item.name || '-' }}
+                    {{ item.source }}
                   </span>
                 </div>
-              </NeTableCell>
-              <NeTableCell :data-label="$t('applications.version')" class="wrap-anywhere">
-                <div class="flex items-center gap-2">
-                  {{ item.version || '-' }}
-                  <UpdateAvailableIcon v-if="isUpdateAvailable(item)" />
-                </div>
-              </NeTableCell>
-              <NeTableCell :data-label="$t('applications.fqdn')" class="wrap-anywhere">
-                <div class="flex flex-col items-start space-y-0.5">
-                  <ClickToCopy
-                    v-for="fqdn in getFqdns(item)"
-                    :key="fqdn"
-                    :text="fqdn"
-                    tooltip-placement="top"
-                  />
-                  <div v-if="!getFqdns(item).length">-</div>
-                </div>
-              </NeTableCell>
-              <NeTableCell :data-label="$t('systems.system')">
-                <SystemLogoAndLink
-                  :system-id="item.system.id"
-                  :system-name="item.system.name"
-                  system-type="ns8"
+              </div>
+            </NeTableCell>
+            <NeTableCell :data-label="$t('applications.version')" class="wrap-anywhere">
+              <div class="flex items-center gap-2">
+                {{ item.version || '-' }}
+                <UpdateAvailableIcon v-if="isUpdateAvailable(item)" />
+              </div>
+            </NeTableCell>
+            <NeTableCell :data-label="$t('applications.fqdn')" class="wrap-anywhere">
+              <div class="flex flex-col items-start space-y-0.5">
+                <ClickToCopy
+                  v-for="fqdn in getFqdns(item)"
+                  :key="fqdn"
+                  :text="fqdn"
+                  tooltip-placement="top"
                 />
-              </NeTableCell>
-              <NeTableCell :data-label="$t('applications.assigned_company')">
-                <OrganizationIconAndLink
-                  v-if="item.organization"
-                  :organization="item.organization"
+                <div v-if="!getFqdns(item).length">-</div>
+              </div>
+            </NeTableCell>
+            <NeTableCell :data-label="$t('systems.system')">
+              <SystemLogoAndLink
+                :system-id="item.system.id"
+                :system-name="item.system.name"
+                system-type="ns8"
+              />
+            </NeTableCell>
+            <NeTableCell :data-label="$t('applications.assigned_company')">
+              <OrganizationIconAndLink v-if="item.organization" :organization="item.organization" />
+              <span v-else>-</span>
+            </NeTableCell>
+            <NeTableCell :data-label="$t('common.actions')">
+              <div class="-ml-2.5 flex gap-2 2xl:ml-0 2xl:justify-end">
+                <NeButton
+                  v-if="item.status !== 'deleted'"
+                  kind="tertiary"
+                  @click="goToApplicationDetails(item)"
+                >
+                  <template #prefix>
+                    <FontAwesomeIcon :icon="faEye" class="h-4 w-4" aria-hidden="true" />
+                  </template>
+                  {{ $t('common.details') }}
+                </NeButton>
+                <!-- kebab menu -->
+                <NeDropdown
+                  v-if="canManageApplications()"
+                  :items="getKebabMenuItems(item)"
+                  :align-to-right="true"
                 />
-                <span v-else>-</span>
-              </NeTableCell>
-              <NeTableCell :data-label="$t('common.actions')">
-                <div class="-ml-2.5 flex gap-2 2xl:ml-0 2xl:justify-end">
-                  <NeButton
-                    v-if="item.status !== 'deleted'"
-                    kind="tertiary"
-                    @click="goToApplicationDetails(item)"
-                  >
-                    <template #prefix>
-                      <FontAwesomeIcon :icon="faEye" class="h-4 w-4" aria-hidden="true" />
-                    </template>
-                    {{ $t('common.details') }}
-                  </NeButton>
-                  <!-- kebab menu -->
-                  <NeDropdown
-                    v-if="canManageApplications()"
-                    :items="getKebabMenuItems(item)"
-                    :align-to-right="true"
-                  />
-                </div>
-              </NeTableCell>
-            </NeTableRow>
-          </NeTableBody>
-          <template #paginator>
-            <NePaginator
-              :current-page="pageNum"
-              :total-rows="pagination?.total_count || 0"
-              :page-size="pageSize"
-              :page-sizes="PAGE_SIZE_OPTIONS"
-              :nav-pagination-label="$t('ne_table.pagination')"
-              :next-label="$t('ne_table.go_to_next_page')"
-              :previous-label="$t('ne_table.go_to_previous_page')"
-              :range-of-total-label="$t('ne_table.of')"
-              :page-size-label="$t('ne_table.show')"
-              @select-page="
-                (page: number) => {
-                  pageNum = page
-                }
-              "
-              @select-page-size="
-                (size: number) => {
-                  pageSize = size
-                  savePageSizeToStorage(APPLICATIONS_TABLE_ID, size)
-                }
-              "
-            />
-          </template>
-        </NeTable>
-      </UpdatingTableContainer>
-    </template>
+              </div>
+            </NeTableCell>
+          </NeTableRow>
+        </NeTableBody>
+        <template #paginator>
+          <NePaginator
+            :current-page="pageNum"
+            :total-rows="pagination?.total_count || 0"
+            :page-size="pageSize"
+            :page-sizes="PAGE_SIZE_OPTIONS"
+            :nav-pagination-label="$t('ne_table.pagination')"
+            :next-label="$t('ne_table.go_to_next_page')"
+            :previous-label="$t('ne_table.go_to_previous_page')"
+            :range-of-total-label="$t('ne_table.of')"
+            :page-size-label="$t('ne_table.show')"
+            @select-page="
+              (page: number) => {
+                pageNum = page
+              }
+            "
+            @select-page-size="
+              (size: number) => {
+                pageSize = size
+                savePageSizeToStorage(APPLICATIONS_TABLE_ID, size)
+              }
+            "
+          />
+        </template>
+      </NeTable>
+    </UpdatingTableContainer>
     <!-- assign organization drawer -->
     <AssignOrganizationDrawer
       :is-shown="isShownAssignOrgDrawer"

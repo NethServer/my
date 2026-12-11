@@ -18,9 +18,15 @@ import UpdateAvailableIcon from '@/components/common/UpdateAvailableIcon.vue'
 import NotesModal from '@/components/common/NotesModal.vue'
 import EnabledStatus from '@/components/common/EnabledStatus.vue'
 import OrganizationIconAndLink from '@/components/organizations/OrganizationIconAndLink.vue'
-import { getDisplayName, getFqdns, isUpdateAvailable } from '@/lib/applications/applications'
+import {
+  getDisplayName,
+  getFqdns,
+  isCertified,
+  isUpdateAvailable,
+} from '@/lib/applications/applications'
 import ClickToCopy from '@/components/common/ClickToCopy.vue'
 import ApplicationLogo from '@/components/applications/ApplicationLogo.vue'
+import CertificationIssueBadge from '@/components/applications/CertificationIssueBadge.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { canManageApplications } from '@/lib/permissions'
@@ -116,6 +122,26 @@ function getKebabMenuItems() {
               {{ applicationDetail.data.version || '-' }}
               <UpdateAvailableIcon v-if="isUpdateAvailable(applicationDetail.data)" />
             </div>
+          </template>
+        </DataItem>
+        <DataItem>
+          <template #label>
+            {{ $t('applications.certification') }}
+          </template>
+          <template #data>
+            <template v-if="isCertified(applicationDetail.data)">
+              {{ $t('applications.certified') }}
+            </template>
+            <!-- not certified: the badge says why -->
+            <CertificationIssueBadge v-else :application="applicationDetail.data" />
+          </template>
+        </DataItem>
+        <DataItem v-if="applicationDetail.data.source">
+          <template #label>
+            {{ $t('applications.image') }}
+          </template>
+          <template #data>
+            <span class="wrap-anywhere">{{ applicationDetail.data.source }}</span>
           </template>
         </DataItem>
         <DataItem>

@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 
+	"github.com/nethesis/my/backend/entities"
 	"github.com/nethesis/my/backend/helpers"
 	"github.com/nethesis/my/backend/logger"
 	"github.com/nethesis/my/backend/models"
@@ -64,6 +65,11 @@ func GetApplications(c *gin.Context) {
 		return
 	}
 
+	certifications, userDomains, ok := applicationListFilters(c)
+	if !ok {
+		return
+	}
+
 	// Create applications service
 	appsService := local.NewApplicationsService()
 
@@ -74,6 +80,7 @@ func GetApplications(c *gin.Context) {
 		page, pageSize,
 		search, sortBy, sortDirection,
 		filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses,
+		certifications, userDomains,
 	)
 	if err != nil {
 		logger.Error().
@@ -157,6 +164,8 @@ func GetApplication(c *gin.Context) {
 			logger.Warn().Err(err).Str("application_id", appID).Msg("Failed to compute organization suggestion")
 		}
 	}
+
+	app.Certification = app.CertificationStatus()
 
 	// Resolve rebranding info
 	if app.OrganizationID != nil && *app.OrganizationID != "" {
@@ -420,4 +429,35 @@ func GetApplicationTypeSummary(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.OK("application type summary retrieved successfully", responseData))
+}
+
+// applicationListFilters reads the certification and user_domain filters shared
+// by the applications list and its export. It writes a 400 and returns ok=false
+// on an unknown value.
+func applicationListFilters(c *gin.Context) (certifications, userDomains []string, ok bool) {
+	certifications, ok = applicationCertifications(c)
+	if !ok {
+		return nil, nil, false
+	}
+	userDomains = c.QueryArray("user_domain")
+	for _, userDomain := range userDomains {
+		if !entities.ValidApplicationUserDomain(userDomain) {
+			c.JSON(http.StatusBadRequest, response.BadRequest("invalid user_domain: use bound or unbound", nil))
+			return nil, nil, false
+		}
+	}
+	return certifications, userDomains, true
+}
+
+// applicationCertifications reads the repeatable certification filter; none
+// given means the certified applications.
+func applicationCertifications(c *gin.Context) ([]string, bool) {
+	certifications := c.QueryArray("certification")
+	for _, certification := range certifications {
+		if !entities.ValidApplicationCertification(certification) {
+			c.JSON(http.StatusBadRequest, response.BadRequest("invalid certification: use certified, uncertified or all", nil))
+			return nil, false
+		}
+	}
+	return certifications, true
 }

@@ -3892,6 +3892,17 @@ components:
           nullable: true
           description: Soft delete timestamp (null if not deleted)
           example: null
+        certification:
+          type: string
+          enum: ["certified", "unofficial_image", "unofficial_repository", "community", "third_party"]
+          description: |
+            Certification of the application, from the level its cluster reports
+            (`inventory_data.certification_level`) and the image it runs. `certified`: level 4 or 5.
+            `unofficial_image`: one of our products running another image than the one it is
+            released with. `unofficial_repository`: one of our products on its official image,
+            installed from another repository. `community`: any other application from the
+            community repository (level 2). `third_party`: any other application.
+          example: "certified"
         rebranding_enabled:
           type: boolean
           description: Whether rebranding is active for this application (direct or inherited)
@@ -4027,6 +4038,17 @@ components:
           nullable: true
           description: Last inventory collection timestamp
           example: "2025-07-21T10:25:00Z"
+        certification:
+          type: string
+          enum: ["certified", "unofficial_image", "unofficial_repository", "community", "third_party"]
+          description: |
+            Certification of the application, from the level its cluster reports
+            (`inventory_data.certification_level`) and the image it runs. `certified`: level 4 or 5.
+            `unofficial_image`: one of our products running another image than the one it is
+            released with. `unofficial_repository`: one of our products on its official image,
+            installed from another repository. `community`: any other application from the
+            community repository (level 2). `third_party`: any other application.
+          example: "certified"
 
     ApplicationSystemSummary:
       type: object
@@ -5088,6 +5110,34 @@ components:
         type: array
         items:
           type: string
+      style: form
+      explode: true
+
+    AppCertificationFilterParam:
+      name: certification
+      in: query
+      description: "Keeps the applications of any of the given certifications: `certified` (level 4 or 5), `uncertified` (every other application: our products on another image or from another repository, community and third-party applications). `all` keeps every application. Supports multiple values; omit for the certified ones."
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum: ["certified", "uncertified", "all"]
+        example: ["certified"]
+      style: form
+      explode: true
+
+    AppUserDomainFilterParam:
+      name: user_domain
+      in: query
+      description: "Keeps the applications bound to a user domain (`bound`) or to none (`unbound`), the same test the product license counts use. Supports multiple values; none or both keep every application."
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum: ["bound", "unbound"]
+        example: ["bound"]
       style: form
       explode: true
 
@@ -17879,6 +17929,8 @@ paths:
         - $ref: '#/components/parameters/IncludeHierarchyParam'
         - $ref: '#/components/parameters/ParentOrganizationFilterParam'
         - $ref: '#/components/parameters/AppStatusFilterParam'
+        - $ref: '#/components/parameters/AppCertificationFilterParam'
+        - $ref: '#/components/parameters/AppUserDomainFilterParam'
       responses:
         '200':
           description: Applications retrieved successfully
@@ -18184,6 +18236,8 @@ paths:
         Systems and organizations dropdowns are populated by the dedicated
         `/api/systems` and `/api/organizations` endpoints, which support search
         and pagination.
+      parameters:
+        - $ref: '#/components/parameters/AppCertificationFilterParam'
       responses:
         '200':
           description: Application filters retrieved successfully
@@ -18451,6 +18505,8 @@ paths:
         - $ref: '#/components/parameters/IncludeHierarchyParam'
         - $ref: '#/components/parameters/ParentOrganizationFilterParam'
         - $ref: '#/components/parameters/AppStatusFilterParam'
+        - $ref: '#/components/parameters/AppCertificationFilterParam'
+        - $ref: '#/components/parameters/AppUserDomainFilterParam'
       responses:
         '200':
           description: Export file generated successfully
