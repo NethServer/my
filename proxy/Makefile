@@ -6,6 +6,15 @@ CERT = $(shell pwd)/my.localtest.me+1.pem
 KEY = $(shell pwd)/my.localtest.me+1-key.pem
 FWD_PID = /tmp/my-nginx-fwd.pid
 
+# Linux only: rootless pasta sends host.containers.internal to the host IP
+# it saw at start, so a network change (home/office) breaks the proxy. The
+# host loopback never changes. On macOS pasta runs in the podman machine
+# VM, whose loopback is not the Mac's: keep the default there.
+ifeq ($(shell uname -s),Linux)
+PODMAN_NET = --network pasta:--map-host-loopback,169.254.1.3 \
+	--add-host host.containers.internal:169.254.1.3
+endif
+
 .PHONY: dev-setup dev-up dev-down dev-restart dev-logs dev-status
 
 ## Generate TLS certificates with mkcert (one-time setup)
@@ -33,6 +42,7 @@ dev-up: dev-setup
 		podman run -d --rm \
 			--name $(CONTAINER_NAME) \
 			-p $(INTERNAL_PORT):443 \
+			$(PODMAN_NET) \
 			-v $(CONF):/etc/nginx/nginx.conf:ro,z \
 			-v $(CERT):/etc/nginx/certs/cert.pem:ro,z \
 			-v $(KEY):/etc/nginx/certs/key.pem:ro,z \
