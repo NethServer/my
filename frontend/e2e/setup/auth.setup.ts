@@ -55,9 +55,10 @@ async function signInAs(page: Page, who: Persona) {
   await signIn(page, who.email, who.password)
 
   // The dashboard renders before user info arrives. Wait for the exchange to
-  // land, otherwise the saved state can be a half-built session.
+  // land, otherwise the saved state can be a half-built session. The login
+  // store writes an empty my_jwt as soon as it loads: wait for a value.
   await expect(page.locator('#app')).toBeVisible()
-  await page.waitForFunction(() => sessionStorage.getItem('my_jwt') !== null, null, {
+  await page.waitForFunction(() => !!sessionStorage.getItem('my_jwt'), null, {
     timeout: 30_000,
   })
 

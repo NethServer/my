@@ -31,7 +31,7 @@ test.describe('a saved session', () => {
     // The exchange ran on boot: this is the app's own JWT, not the Logto token.
     await expect
       .poll(() => page.evaluate(() => sessionStorage.getItem('my_jwt')), { timeout: 30_000 })
-      .not.toBeNull()
+      .toBeTruthy()
 
     // The shell only renders for an authenticated user.
     await expect(page.getByRole('navigation')).toBeVisible()
