@@ -711,6 +711,7 @@
     "owner_description": "Controllo completo, incluse le eliminazioni permanenti"
   },
   "systems": {
+    "show_systems_count": "Mostra {n} sistema | Mostra {n} sistemi",
     "title": "Sistemi",
     "page_description": "Elenco dei sistemi NethServer e NethSecurity con licenza.",
     "system": "Sistema",
@@ -1440,6 +1441,8 @@
     }
   },
   "alerts": {
+    "show_alerts_count": "Mostra {n} allarme | Mostra {n} allarmi",
+    "both_or_none_filter_description": "Seleziona entrambe o nessuna per mostrare tutti gli allarmi.",
     "title": "Allarmi",
     "cannot_retrieve_alerts": "Impossibile recuperare gli allarmi",
     "no_alerts_found": "Nessun allarme trovato",

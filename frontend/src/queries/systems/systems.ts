@@ -83,6 +83,17 @@ export const useSystems = defineQuery(() => {
       ),
   })
 
+  // every status but deleted
+  const isDefaultStatusFilter = computed(
+    () =>
+      statusFilter.value.length === 4 &&
+      statusFilter.value.some((o) => o.id === 'active') &&
+      statusFilter.value.some((o) => o.id === 'inactive') &&
+      statusFilter.value.some((o) => o.id === 'unknown') &&
+      statusFilter.value.some((o) => o.id === 'suspended') &&
+      !statusFilter.value.some((o) => o.id === 'deleted'),
+  )
+
   const areDefaultFiltersApplied = computed(() => {
     return (
       !debouncedTextFilter.value &&
@@ -92,12 +103,7 @@ export const useSystems = defineQuery(() => {
       parentOrganizationFilter.value.length === 0 &&
       addonFilter.value.length === 0 &&
       !favoritesOnly.value &&
-      statusFilter.value.length === 4 &&
-      statusFilter.value.some((o) => o.id === 'active') &&
-      statusFilter.value.some((o) => o.id === 'inactive') &&
-      statusFilter.value.some((o) => o.id === 'unknown') &&
-      statusFilter.value.some((o) => o.id === 'suspended') &&
-      !statusFilter.value.some((o) => o.id === 'deleted')
+      isDefaultStatusFilter.value
     )
   })
 
@@ -234,9 +240,9 @@ export const useSystems = defineQuery(() => {
     debouncedTextFilter,
     sortBy,
     sortDescending,
+    isDefaultStatusFilter,
     areDefaultFiltersApplied,
     resetFilters,
-    resetFavoriteFilter,
     resetStatusFilter,
   }
 })

@@ -40,6 +40,9 @@ import {
   NeSortDropdown,
   type NeDropdownFilterV2Option,
   NeDropdownFilterV2,
+  NeMultiselectCombobox,
+  NeRadioSelection,
+  type NeMultiselectComboboxOption,
   NeTooltip,
   type NeDropdownItem,
   formatRelativeTime,
@@ -84,6 +87,11 @@ import ParentCompanyLink from '@/components/organizations/ParentCompanyLink.vue'
 import SystemLogoAndLink from './SystemLogoAndLink.vue'
 import SystemFavoriteToggle from './SystemFavoriteToggle.vue'
 import NotesIcon from '@/components/common/NotesIcon.vue'
+import AllFiltersButton from '@/components/common/AllFiltersButton.vue'
+import AllFiltersDrawer from '@/components/common/AllFiltersDrawer.vue'
+import FilterCheckboxCards from '@/components/common/FilterCheckboxCards.vue'
+import OrganizationMultiselectCombobox from '@/components/organizations/OrganizationMultiselectCombobox.vue'
+import { useMultiselectComboboxLabels } from '@/composables/useMultiselectComboboxLabels'
 
 const { isShownCreateSystemDrawer = false } = defineProps<{
   isShownCreateSystemDrawer: boolean
@@ -105,11 +113,13 @@ const {
   parentOrganizationFilter,
   addonFilter,
   favoriteFilter,
+  favoritesOnly,
+  debouncedTextFilter,
   sortBy,
   sortDescending,
+  isDefaultStatusFilter,
   areDefaultFiltersApplied,
   resetFilters,
-  resetFavoriteFilter,
   resetStatusFilter,
 } = useSystems()
 const { state: systemFiltersState } = useSystemFilters()
@@ -202,6 +212,46 @@ const addonFilterOptions = computed<NeDropdownFilterV2Option[]>(() => {
       label: addon.display_name,
     }))
   }
+})
+
+// the filters of the drawer that differ from their default
+const activeFiltersCount = computed(
+  () =>
+    [
+      productFilter,
+      versionFilter,
+      organizationFilter,
+      parentOrganizationFilter,
+      addonFilter,
+    ].filter((filter) => filter.value.length > 0).length +
+    Number(!isDefaultStatusFilter.value) +
+    Number(favoritesOnly.value),
+)
+
+const isShownAllFiltersDrawer = ref(false)
+
+const comboboxLabels = useMultiselectComboboxLabels()
+
+// a combobox has no groups: each version also names its product
+const versionComboboxOptions = computed<NeMultiselectComboboxOption[]>(() =>
+  versionFilterOptions.value.flatMap(({ group, options }) =>
+    options.map((option) => ({ ...option, label: `${group} ${option.label}` })),
+  ),
+)
+
+// the drawer shows Status as checkbox cards and Favorites as radio cards, which take ids
+const statusCardsModel = computed({
+  get: () => statusFilter.value.map((option) => option.id),
+  set: (ids: string[]) => {
+    statusFilter.value = ids.map((id) => ({ id, label: id }))
+  },
+})
+
+const favoriteRadioModel = computed({
+  get: () => favoriteFilter.value[0]?.id ?? 'all',
+  set: (id: string) => {
+    favoriteFilter.value = [{ id, label: id }]
+  },
 })
 
 const isNoDataEmptyStateShown = computed(() => {
@@ -431,26 +481,13 @@ function onCloseSecretRegeneratedModal() {
             :placeholder="$t('systems.filter_systems')"
             class="max-w-48 sm:max-w-sm"
           />
+          <!-- the most used filters, also in the drawer -->
           <NeDropdownFilterV2
             v-model="productFilter"
             kind="checkbox"
             :disabled="systemFiltersState.status === 'pending'"
             :label="t('systems.product')"
             :options="productFilterOptions"
-            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-            :no-options-label="t('ne_dropdown_filter.no_options')"
-            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-            :clear-search-label="t('ne_dropdown_filter.clear_search')"
-            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-          />
-          <NeDropdownFilterV2
-            v-model="versionFilter"
-            kind="checkbox"
-            :disabled="systemFiltersState.status === 'pending'"
-            :label="t('systems.version')"
-            :options="versionFilterOptions"
-            show-options-filter
             :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
             :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
             :no-options-label="t('ne_dropdown_filter.no_options')"
@@ -470,20 +507,6 @@ function onCloseSecretRegeneratedModal() {
             :organization-types="['distributor', 'reseller']"
             :label="t('organizations.parent_company')"
           />
-          <!-- add-on filter -->
-          <NeDropdownFilterV2
-            v-model="addonFilter"
-            kind="checkbox"
-            :disabled="systemFiltersState.status === 'pending'"
-            :label="t('addons.addon')"
-            :options="addonFilterOptions"
-            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-            :no-options-label="t('ne_dropdown_filter.no_options')"
-            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-            :clear-search-label="t('ne_dropdown_filter.clear_search')"
-            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-          />
           <!-- status filter -->
           <NeDropdownFilterV2
             v-model="statusFilter"
@@ -499,22 +522,6 @@ function onCloseSecretRegeneratedModal() {
             :custom-action-label="t('ne_dropdown_filter.reset_selection')"
             :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
             @custom-action="resetStatusFilter"
-          />
-          <!-- favorites filter: the systems the signed-in user starred -->
-          <NeDropdownFilterV2
-            v-model="favoriteFilter"
-            kind="radio"
-            :label="t('systems.favorites')"
-            :options="favoriteFilterOptions"
-            :show-clear-filter="false"
-            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-            :no-options-label="t('ne_dropdown_filter.no_options')"
-            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-            :clear-search-label="t('ne_dropdown_filter.clear_search')"
-            :custom-action-label="t('ne_dropdown_filter.reset_selection')"
-            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-            @custom-action="resetFavoriteFilter"
           />
           <!-- sort dropdown -->
           <NeSortDropdown
@@ -538,6 +545,11 @@ function onCloseSecretRegeneratedModal() {
             :ascending-label="t('sort.ascending')"
             :descending-label="t('sort.descending')"
             align-to-right
+          />
+          <!-- every filter, in a side drawer -->
+          <AllFiltersButton
+            :active-count="activeFiltersCount"
+            @click="isShownAllFiltersDrawer = true"
           />
           <NeButton kind="tertiary" @click="resetFilters">
             {{ t('systems.reset_filters') }}
@@ -776,6 +788,62 @@ function onCloseSecretRegeneratedModal() {
         </template>
       </NeTable>
     </UpdatingTableContainer>
+    <!-- all filters drawer: every filter of the table, the toolbar ones included -->
+    <AllFiltersDrawer
+      :is-shown="isShownAllFiltersDrawer"
+      :text-filter="debouncedTextFilter"
+      :show-results-label="$t('systems.show_systems_count', pagination?.total_count ?? 0)"
+      :loading="asyncStatus === 'loading'"
+      @close="isShownAllFiltersDrawer = false"
+      @reset="resetFilters"
+    >
+      <!-- fields, not the dropdowns of the toolbar: the chosen values stay in sight -->
+      <NeMultiselectCombobox
+        v-model="productFilter"
+        :label="t('systems.product')"
+        :options="productFilterOptions"
+        :disabled="systemFiltersState.status === 'pending'"
+        v-bind="comboboxLabels"
+      />
+      <!-- after Product, as its options depend on it -->
+      <NeMultiselectCombobox
+        v-model="versionFilter"
+        :label="t('systems.version')"
+        :options="versionComboboxOptions"
+        :disabled="systemFiltersState.status === 'pending'"
+        v-bind="comboboxLabels"
+      />
+      <OrganizationMultiselectCombobox
+        v-if="!isUserCustomer()"
+        v-model="organizationFilter"
+        :label="t('systems.organization')"
+      />
+      <OrganizationMultiselectCombobox
+        v-if="canSeeParentOfCustomers()"
+        v-model="parentOrganizationFilter"
+        :organization-types="['distributor', 'reseller']"
+        :label="t('organizations.parent_company')"
+      />
+      <NeMultiselectCombobox
+        v-model="addonFilter"
+        :label="t('addons.addon')"
+        :options="addonFilterOptions"
+        :disabled="systemFiltersState.status === 'pending'"
+        v-bind="comboboxLabels"
+      />
+      <FilterCheckboxCards
+        v-model="statusCardsModel"
+        :label="t('common.status')"
+        :options="statusFilterOptions"
+      />
+      <NeRadioSelection
+        v-model="favoriteRadioModel"
+        :label="t('systems.favorites')"
+        :options="favoriteFilterOptions"
+        card
+        grid-style="grid-cols-1 sm:grid-cols-2 gap-3"
+      />
+    </AllFiltersDrawer>
     <!-- side drawer -->
     <CreateOrEditSystemDrawer
       :is-shown="isShownCreateOrEditSystemDrawer"

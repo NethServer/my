@@ -29,7 +29,6 @@ import {
   type NeDropdownItem,
   NeDropdownFilterV2,
   NeSortDropdown,
-  NeCheckboxCards,
   NeMultiselectCombobox,
   type NeCheckboxCardsOption,
   type NeMultiselectComboboxOption,
@@ -69,6 +68,7 @@ import OrganizationDropdownFilter from '@/components/organizations/OrganizationD
 import SystemLogoAndLink from '../systems/SystemLogoAndLink.vue'
 import AllFiltersButton from '@/components/common/AllFiltersButton.vue'
 import AllFiltersDrawer from '@/components/common/AllFiltersDrawer.vue'
+import FilterCheckboxCards from '@/components/common/FilterCheckboxCards.vue'
 import SystemMultiselectCombobox from '@/components/systems/SystemMultiselectCombobox.vue'
 import OrganizationMultiselectCombobox from '@/components/organizations/OrganizationMultiselectCombobox.vue'
 import { useMultiselectComboboxLabels } from '@/composables/useMultiselectComboboxLabels'
@@ -543,18 +543,12 @@ const goToApplicationDetails = (application: Application) => {
     >
       <!-- fields, not the dropdowns of the toolbar: the chosen values stay in sight.
            Certification first, as the options of Type and Version depend on it -->
-      <div>
-        <NeCheckboxCards
-          v-model="certificationCardsModel"
-          :label="t('applications.certification')"
-          :options="certificationFilterOptions"
-          grid-style="grid-cols-1 sm:grid-cols-2 gap-3"
-        />
-        <!-- the helper text of a field: NeCheckboxCards has none -->
-        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          {{ t('applications.both_or_none_filter_description') }}
-        </p>
-      </div>
+      <FilterCheckboxCards
+        v-model="certificationCardsModel"
+        :label="t('applications.certification')"
+        :options="certificationFilterOptions"
+        :helper-text="t('applications.both_or_none_filter_description')"
+      />
       <NeMultiselectCombobox
         v-model="typeFilter"
         :label="t('applications.type')"
@@ -584,18 +578,12 @@ const goToApplicationDetails = (application: Application) => {
         :organization-types="['distributor', 'reseller']"
         :label="t('organizations.parent_company')"
       />
-      <div>
-        <NeCheckboxCards
-          v-model="userDomainCardsModel"
-          :label="t('applications.user_domain')"
-          :options="userDomainFilterOptions"
-          grid-style="grid-cols-1 sm:grid-cols-2 gap-3"
-        />
-        <!-- the helper text of a field: NeCheckboxCards has none -->
-        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          {{ t('applications.both_or_none_filter_description') }}
-        </p>
-      </div>
+      <FilterCheckboxCards
+        v-model="userDomainCardsModel"
+        :label="t('applications.user_domain')"
+        :options="userDomainFilterOptions"
+        :helper-text="t('applications.both_or_none_filter_description')"
+      />
     </AllFiltersDrawer>
     <!-- assign organization drawer -->
     <AssignOrganizationDrawer

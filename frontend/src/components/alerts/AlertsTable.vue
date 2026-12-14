@@ -25,6 +25,7 @@ import {
   NeDropdownFilterV2,
   NeEmptyState,
   NeInlineNotification,
+  NeMultiselectCombobox,
   NePaginator,
   NeSortDropdown,
   NeTable,
@@ -40,7 +41,7 @@ import {
   formatDateTime,
   formatRelativeTime,
 } from '@nethesis/vue-components'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { PAGE_SIZE_OPTIONS } from '@/lib/tablePageSize'
@@ -56,6 +57,8 @@ import {
   getSeverityBadgeKind,
   isAlertSilenced,
   SEVERITY_FILTER_OPTIONS,
+  WITH_COMMENTS_FILTER_ID,
+  WITHOUT_COMMENTS_FILTER_ID,
   type Alert,
   type AlertSortBy,
 } from '@/lib/alerts'
@@ -73,10 +76,14 @@ import AlertAssignee from '@/components/alerts/AlertAssignee.vue'
 import ProcessingAlertBadge from '@/components/alerts/ProcessingAlertBadge.vue'
 import { useLoginStore } from '@/stores/login'
 import capitalize from 'lodash/capitalize'
-import SystemDropdownFilter from '@/components/systems/SystemDropdownFilter.vue'
 import OrganizationDropdownFilter from '@/components/organizations/OrganizationDropdownFilter.vue'
-import AssigneeDropdownFilter from '@/components/alerts/AssigneeDropdownFilter.vue'
-import CommentsDropdownFilter from '@/components/alerts/CommentsDropdownFilter.vue'
+import OrganizationMultiselectCombobox from '@/components/organizations/OrganizationMultiselectCombobox.vue'
+import SystemMultiselectCombobox from '@/components/systems/SystemMultiselectCombobox.vue'
+import AssigneeMultiselectCombobox from '@/components/alerts/AssigneeMultiselectCombobox.vue'
+import AllFiltersButton from '@/components/common/AllFiltersButton.vue'
+import AllFiltersDrawer from '@/components/common/AllFiltersDrawer.vue'
+import FilterCheckboxCards from '@/components/common/FilterCheckboxCards.vue'
+import { useMultiselectComboboxLabels } from '@/composables/useMultiselectComboboxLabels'
 import { savePageSizeToStorage } from '@/lib/tablePageSize'
 import { isUserCustomer } from '@/lib/organizations/organizations'
 import SystemLogoAndLink from '../systems/SystemLogoAndLink.vue'
@@ -106,6 +113,7 @@ const {
   areDefaultFiltersApplied,
   clearFilters,
   resetStatusFilter,
+  isDefaultStatusFilter,
   refetch,
 } = useAlerts()
 
@@ -173,6 +181,72 @@ const statusFilterOptions: NeDropdownFilterV2Option[] = [
   { id: 'active', label: t('alerts.unmuted') },
   { id: 'suppressed', label: t('alerts.muted') },
 ]
+
+const commentsFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
+  { id: WITH_COMMENTS_FILTER_ID, label: t('alerts.with_comments') },
+  { id: WITHOUT_COMMENTS_FILTER_ID, label: t('alerts.without_comments') },
+])
+
+// ── All filters drawer ─────────────────────────────────────────────────────────
+
+// the filters of the drawer that differ from their default
+const activeFiltersCount = computed(
+  () =>
+    [
+      severityFilters,
+      alertnameFilters,
+      systemKeyFilters,
+      organizationIds,
+      commentsFilters,
+      assigneeFilters,
+    ].filter((filter) => filter.value.length > 0).length + Number(!isDefaultStatusFilter()),
+)
+
+const isShownAllFiltersDrawer = ref(false)
+
+const comboboxLabels = useMultiselectComboboxLabels()
+
+// checkbox cards take ids: give back the options of the dropdown filters
+function toOptions(ids: string[], options: NeDropdownFilterV2Option[]) {
+  return options.filter((option) => ids.includes(option.id))
+}
+
+const severityCardsModel = computed({
+  get: () => severityFilters.value.map((option) => option.id),
+  set: (ids: string[]) => {
+    severityFilters.value = toOptions(ids, SEVERITY_FILTER_OPTIONS)
+  },
+})
+
+const statusCardsModel = computed({
+  get: () => statusFilters.value.map((option) => option.id),
+  set: (ids: string[]) => {
+    statusFilters.value = toOptions(ids, statusFilterOptions)
+  },
+})
+
+const commentsCardsModel = computed({
+  get: () => commentsFilters.value.map((option) => option.id),
+  set: (ids: string[]) => {
+    commentsFilters.value = toOptions(ids, commentsFilterOptions.value)
+  },
+})
+
+// back to the first page when any filter changes, from the toolbar or the drawer
+watch(
+  [
+    severityFilters,
+    alertnameFilters,
+    statusFilters,
+    systemKeyFilters,
+    organizationIds,
+    commentsFilters,
+    assigneeFilters,
+  ],
+  () => {
+    pageNum.value = 1
+  },
+)
 
 // ── Sort ────────────────────────────────────────────────────────────────────────
 
@@ -371,6 +445,8 @@ function goToSystems() {
       <div class="flex w-full items-end justify-between gap-4">
         <!-- Filters -->
         <div class="flex flex-wrap items-center gap-4">
+          <!-- the most used filters, also in the drawer. Status only unmuted alerts
+               by default, so it stays in sight -->
           <!-- Severity filter -->
           <NeDropdownFilterV2
             v-model="severityFilters"
@@ -383,7 +459,6 @@ function goToSystems() {
             :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
             :clear-search-label="t('ne_dropdown_filter.clear_search')"
             :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-            @update:model-value="() => (pageNum = 1)"
           />
           <!-- Alert name filter -->
           <NeDropdownFilterV2
@@ -398,7 +473,6 @@ function goToSystems() {
             :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
             :clear-search-label="t('ne_dropdown_filter.clear_search')"
             :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-            @update:model-value="() => (pageNum = 1)"
           />
           <!-- Status filter -->
           <NeDropdownFilterV2
@@ -415,32 +489,9 @@ function goToSystems() {
             :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
             :custom-action-label="t('ne_dropdown_filter.reset_selection')"
             @custom-action="resetStatusFilter"
-            @update:model-value="() => (pageNum = 1)"
-          />
-          <!-- System filter -->
-          <SystemDropdownFilter
-            v-model="systemKeyFilters"
-            id-field="system_key"
-            @update:model-value="() => (pageNum = 1)"
           />
           <!-- Organization filter -->
-          <OrganizationDropdownFilter
-            v-if="!isUserCustomer()"
-            v-model="organizationIds"
-            @update:model-value="() => (pageNum = 1)"
-          />
-          <!-- Comments filter -->
-          <CommentsDropdownFilter
-            v-model="commentsFilters"
-            @update:model-value="() => (pageNum = 1)"
-          />
-          <!-- Assignee filter: the options come from GET /users, so hide it for
-          roles without read:users (they'd get a 403 that kicks them out of the page) -->
-          <AssigneeDropdownFilter
-            v-if="canReadUsers()"
-            v-model="assigneeFilters"
-            @update:model-value="() => (pageNum = 1)"
-          />
+          <OrganizationDropdownFilter v-if="!isUserCustomer()" v-model="organizationIds" />
           <!-- Sort -->
           <NeSortDropdown
             v-model:sort-key="sortBy"
@@ -457,6 +508,11 @@ function goToSystems() {
             :sort-direction-label="t('sort.direction')"
             :ascending-label="t('sort.ascending')"
             :descending-label="t('sort.descending')"
+          />
+          <!-- every filter, in a side drawer -->
+          <AllFiltersButton
+            :active-count="activeFiltersCount"
+            @click="isShownAllFiltersDrawer = true"
           />
           <!-- Reset filters -->
           <NeButton kind="tertiary" @click="clearFilters">
@@ -673,6 +729,43 @@ function goToSystems() {
       </NeTable>
     </UpdatingTableContainer>
 
+    <!-- all filters drawer: every filter of the table, the toolbar ones included -->
+    <AllFiltersDrawer
+      :is-shown="isShownAllFiltersDrawer"
+      :show-results-label="$t('alerts.show_alerts_count', pagination?.total_count ?? 0)"
+      :loading="alertsAsyncStatus === 'loading'"
+      @close="isShownAllFiltersDrawer = false"
+      @reset="clearFilters"
+    >
+      <!-- fields, not the dropdowns of the toolbar: the chosen values stay in sight -->
+      <FilterCheckboxCards
+        v-model="severityCardsModel"
+        :label="t('alerts.severity')"
+        :options="SEVERITY_FILTER_OPTIONS"
+      />
+      <NeMultiselectCombobox
+        v-model="alertnameFilters"
+        :label="t('alerts.alert')"
+        :options="alertNameFilterOptions"
+        v-bind="comboboxLabels"
+      />
+      <FilterCheckboxCards
+        v-model="statusCardsModel"
+        :label="t('common.status')"
+        :options="statusFilterOptions"
+        :helper-text="t('alerts.both_or_none_filter_description')"
+      />
+      <SystemMultiselectCombobox v-model="systemKeyFilters" id-field="system_key" />
+      <OrganizationMultiselectCombobox v-if="!isUserCustomer()" v-model="organizationIds" />
+      <FilterCheckboxCards
+        v-model="commentsCardsModel"
+        :label="t('alerts.comments')"
+        :options="commentsFilterOptions"
+        :helper-text="t('alerts.both_or_none_filter_description')"
+      />
+      <!-- the options come from GET /users, as in the toolbar -->
+      <AssigneeMultiselectCombobox v-if="canReadUsers()" v-model="assigneeFilters" />
+    </AllFiltersDrawer>
     <!-- Mute alert drawer -->
     <MuteAlertDrawer
       :is-shown="isMuteDrawerShown"

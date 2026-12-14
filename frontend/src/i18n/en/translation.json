@@ -793,6 +793,7 @@
     "owner_description": "Complete control, including permanent deletions"
   },
   "systems": {
+    "show_systems_count": "Show {n} system | Show {n} systems",
     "title": "Systems",
     "page_description": "List of licensed NethServer and NethSecurity systems.",
     "system": "System",
@@ -1440,6 +1441,8 @@
     "cannot_download_backup": "Cannot download backup"
   },
   "alerts": {
+    "show_alerts_count": "Show {n} alert | Show {n} alerts",
+    "both_or_none_filter_description": "Select both or none to show every alert.",
     "title": "Alerts",
     "cannot_retrieve_alerts": "Cannot retrieve alerts",
     "no_alerts_found": "No alerts found",
