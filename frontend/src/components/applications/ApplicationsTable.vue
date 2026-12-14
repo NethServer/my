@@ -28,8 +28,11 @@ import {
   type SortEvent,
   type NeDropdownItem,
   NeDropdownFilterV2,
-  type NeDropdownFilterV2Option,
   NeSortDropdown,
+  NeCheckboxCards,
+  NeMultiselectCombobox,
+  type NeCheckboxCardsOption,
+  type NeMultiselectComboboxOption,
 } from '@nethesis/vue-components'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -47,6 +50,8 @@ import {
   isDefaultUserDomains,
   isUpdateAvailable,
   type Application,
+  type ApplicationCertification,
+  type ApplicationUserDomain,
 } from '@/lib/applications/applications'
 import ClickToCopy from '@/components/common/ClickToCopy.vue'
 import ApplicationLogo from './ApplicationLogo.vue'
@@ -62,6 +67,11 @@ import UpdateAvailableIcon from '@/components/common/UpdateAvailableIcon.vue'
 import SystemDropdownFilter from '@/components/systems/SystemDropdownFilter.vue'
 import OrganizationDropdownFilter from '@/components/organizations/OrganizationDropdownFilter.vue'
 import SystemLogoAndLink from '../systems/SystemLogoAndLink.vue'
+import AllFiltersButton from '@/components/common/AllFiltersButton.vue'
+import AllFiltersDrawer from '@/components/common/AllFiltersDrawer.vue'
+import SystemMultiselectCombobox from '@/components/systems/SystemMultiselectCombobox.vue'
+import OrganizationMultiselectCombobox from '@/components/organizations/OrganizationMultiselectCombobox.vue'
+import { useMultiselectComboboxLabels } from '@/composables/useMultiselectComboboxLabels'
 
 const { t } = useI18n()
 const {
@@ -77,17 +87,41 @@ const {
   organizationFilter,
   parentOrganizationFilter,
   certificationFilter,
-  userDomainFilter,
   certifications,
   userDomains,
   resetCertificationFilter,
   setCertificationFilter,
+  setUserDomainFilter,
   sortBy,
   sortDescending,
   clearFilters,
 } = useApplications()
 
 const { state: applicationFiltersState } = useApplicationFilters()
+
+// the filters of the drawer that differ from their default
+const activeFiltersCount = computed(
+  () =>
+    [typeFilter, versionFilter, systemFilter, organizationFilter, parentOrganizationFilter].filter(
+      (filter) => filter.value.length > 0,
+    ).length +
+    Number(!isDefaultCertifications(certifications.value)) +
+    Number(!isDefaultUserDomains(userDomains.value)),
+)
+
+const isShownAllFiltersDrawer = ref(false)
+
+const comboboxLabels = useMultiselectComboboxLabels()
+
+// the texts of every dropdown filter of the toolbar
+const dropdownFilterLabels = computed(() => ({
+  clearFilterLabel: t('ne_dropdown_filter.clear_selection'),
+  openMenuAriaLabel: t('ne_dropdown_filter.open_filter'),
+  noOptionsLabel: t('ne_dropdown_filter.no_options'),
+  moreOptionsHiddenLabel: t('ne_dropdown_filter.more_options_hidden'),
+  clearSearchLabel: t('ne_dropdown_filter.clear_search'),
+  optionsFilterPlaceholder: t('ne_dropdown_filter.options_filter_placeholder'),
+}))
 
 const currentApplication = ref<Application | undefined>()
 const isShownAssignOrgDrawer = ref(false)
@@ -130,15 +164,33 @@ const versionFilterOptions = computed(() => {
   }
 })
 
-const certificationFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
+const certificationFilterOptions = computed<NeCheckboxCardsOption[]>(() => [
   { id: 'certified', label: t('applications.certified_applications') },
   { id: 'uncertified', label: t('applications.uncertified_applications') },
 ])
 
-const userDomainFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
+const userDomainFilterOptions = computed<NeCheckboxCardsOption[]>(() => [
   { id: 'bound', label: t('applications.with_user_domain') },
   { id: 'unbound', label: t('applications.without_user_domain') },
 ])
+
+// the drawer shows Certification and User domain as checkbox cards, which take ids
+const certificationCardsModel = computed({
+  get: () => certifications.value,
+  set: (values) => setCertificationFilter(values as ApplicationCertification[]),
+})
+
+const userDomainCardsModel = computed({
+  get: () => userDomains.value,
+  set: (values) => setUserDomainFilter(values as ApplicationUserDomain[]),
+})
+
+// a combobox has no groups: each version also names its application
+const versionComboboxOptions = computed<NeMultiselectComboboxOption[]>(() =>
+  versionFilterOptions.value.flatMap(({ group, options }) =>
+    options.map((option) => ({ ...option, label: `${group} ${option.label}` })),
+  ),
+)
 
 const isFiltered = computed(() => {
   return (
@@ -245,22 +297,18 @@ const goToApplicationDetails = (application: Application) => {
             :placeholder="$t('applications.filter_applications')"
             class="max-w-48 sm:max-w-sm"
           />
-          <!-- first, as the options of Type and Version depend on it. Certified
-               applications only by default, so it resets instead of clearing;
-               none or both selected show every application -->
+          <!-- the most used filters, also in the drawer. Certification first, as
+               the options of Type and Version depend on it. Certified applications
+               only by default, so it resets instead of clearing; none or both
+               selected show every application -->
           <NeDropdownFilterV2
             v-model="certificationFilter"
             kind="checkbox"
             :label="t('applications.certification')"
             :options="certificationFilterOptions"
             :show-clear-filter="false"
-            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-            :no-options-label="t('ne_dropdown_filter.no_options')"
-            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-            :clear-search-label="t('ne_dropdown_filter.clear_search')"
+            v-bind="dropdownFilterLabels"
             :custom-action-label="t('ne_dropdown_filter.reset_selection')"
-            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
             @custom-action="resetCertificationFilter"
           />
           <NeDropdownFilterV2
@@ -270,26 +318,7 @@ const goToApplicationDetails = (application: Application) => {
             :label="t('applications.type')"
             :options="typeFilterOptions"
             show-options-filter
-            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-            :no-options-label="t('ne_dropdown_filter.no_options')"
-            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-            :clear-search-label="t('ne_dropdown_filter.clear_search')"
-            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-          />
-          <NeDropdownFilterV2
-            v-model="versionFilter"
-            kind="checkbox"
-            :disabled="applicationFiltersState.status === 'pending'"
-            :label="t('applications.version')"
-            :options="versionFilterOptions"
-            show-options-filter
-            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-            :no-options-label="t('ne_dropdown_filter.no_options')"
-            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-            :clear-search-label="t('ne_dropdown_filter.clear_search')"
-            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
+            v-bind="dropdownFilterLabels"
           />
           <SystemDropdownFilter v-model="systemFilter" id-field="id" />
           <OrganizationDropdownFilter
@@ -298,28 +327,17 @@ const goToApplicationDetails = (application: Application) => {
             show-no-company-option
             :label="t('applications.assigned_company')"
           />
-          <!-- Managed by filter: the subtree the application's company sits in -->
+          <!-- not for resellers: every company they see is their own customer -->
           <OrganizationDropdownFilter
             v-if="canSeeParentOfCustomers()"
             v-model="parentOrganizationFilter"
             :organization-types="['distributor', 'reseller']"
             :label="t('organizations.parent_company')"
           />
-          <!-- nothing selected by default; none or both selected show every application -->
-          <NeDropdownFilterV2
-            v-model="userDomainFilter"
-            kind="checkbox"
-            :label="t('applications.user_domain')"
-            :options="userDomainFilterOptions"
-            :clear-filter-label="t('ne_dropdown_filter.clear_selection')"
-            :open-menu-aria-label="t('ne_dropdown_filter.open_filter')"
-            :no-options-label="t('ne_dropdown_filter.no_options')"
-            :more-options-hidden-label="t('ne_dropdown_filter.more_options_hidden')"
-            :clear-search-label="t('ne_dropdown_filter.clear_search')"
-            :options-filter-placeholder="t('ne_dropdown_filter.options_filter_placeholder')"
-          />
-          <!-- sort dropdown -->
+          <!-- sort dropdown: only below the card breakpoint, as the column
+               headers sort the table from there -->
           <NeSortDropdown
+            class="2xl:hidden"
             v-model:sort-key="sortBy"
             v-model:sort-descending="sortDescending"
             :label="t('sort.sort')"
@@ -335,6 +353,11 @@ const goToApplicationDetails = (application: Application) => {
             :sort-direction-label="t('sort.direction')"
             :ascending-label="t('sort.ascending')"
             :descending-label="t('sort.descending')"
+          />
+          <!-- every filter, in a side drawer -->
+          <AllFiltersButton
+            :active-count="activeFiltersCount"
+            @click="isShownAllFiltersDrawer = true"
           />
           <NeButton kind="tertiary" @click="clearFilters">
             {{ t('common.reset_filters') }}
@@ -509,6 +532,71 @@ const goToApplicationDetails = (application: Application) => {
         </template>
       </NeTable>
     </UpdatingTableContainer>
+    <!-- all filters drawer: every filter of the table, the toolbar ones included -->
+    <AllFiltersDrawer
+      :is-shown="isShownAllFiltersDrawer"
+      :text-filter="debouncedTextFilter"
+      :show-results-label="$t('applications.show_applications_count', pagination?.total_count ?? 0)"
+      :loading="asyncStatus === 'loading'"
+      @close="isShownAllFiltersDrawer = false"
+      @reset="clearFilters"
+    >
+      <!-- fields, not the dropdowns of the toolbar: the chosen values stay in sight.
+           Certification first, as the options of Type and Version depend on it -->
+      <div>
+        <NeCheckboxCards
+          v-model="certificationCardsModel"
+          :label="t('applications.certification')"
+          :options="certificationFilterOptions"
+          grid-style="grid-cols-1 sm:grid-cols-2 gap-3"
+        />
+        <!-- the helper text of a field: NeCheckboxCards has none -->
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          {{ t('applications.both_or_none_filter_description') }}
+        </p>
+      </div>
+      <NeMultiselectCombobox
+        v-model="typeFilter"
+        :label="t('applications.type')"
+        :options="typeFilterOptions"
+        :disabled="applicationFiltersState.status === 'pending'"
+        v-bind="comboboxLabels"
+      />
+      <!-- after Type, as its options depend on it -->
+      <NeMultiselectCombobox
+        v-model="versionFilter"
+        :label="t('applications.version')"
+        :options="versionComboboxOptions"
+        :disabled="applicationFiltersState.status === 'pending'"
+        v-bind="comboboxLabels"
+      />
+      <SystemMultiselectCombobox v-model="systemFilter" id-field="id" />
+      <OrganizationMultiselectCombobox
+        v-if="!isUserCustomer()"
+        v-model="organizationFilter"
+        show-no-company-option
+        :label="t('applications.assigned_company')"
+      />
+      <!-- Managed by filter: the subtree the application's company sits in -->
+      <OrganizationMultiselectCombobox
+        v-if="canSeeParentOfCustomers()"
+        v-model="parentOrganizationFilter"
+        :organization-types="['distributor', 'reseller']"
+        :label="t('organizations.parent_company')"
+      />
+      <div>
+        <NeCheckboxCards
+          v-model="userDomainCardsModel"
+          :label="t('applications.user_domain')"
+          :options="userDomainFilterOptions"
+          grid-style="grid-cols-1 sm:grid-cols-2 gap-3"
+        />
+        <!-- the helper text of a field: NeCheckboxCards has none -->
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          {{ t('applications.both_or_none_filter_description') }}
+        </p>
+      </div>
+    </AllFiltersDrawer>
     <!-- assign organization drawer -->
     <AssignOrganizationDrawer
       :is-shown="isShownAssignOrgDrawer"
