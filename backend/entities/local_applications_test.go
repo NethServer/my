@@ -142,23 +142,23 @@ func TestApplicationCertificationClause(t *testing.T) {
 	certified := " AND (a.inventory_data->>'certification_level')::int IN (4, 5)"
 
 	assert.Equal(t, certified, applicationCertificationClause(nil), "certified is the default")
-	assert.Equal(t, certified, applicationCertificationClause([]string{ApplicationCertificationCertified}))
+	assert.Equal(t, certified, applicationCertificationClause([]string{ApplicationCertificationFilterCertified}))
 	// uncertified keeps every other application: our products, community and third party
-	assert.Equal(t, " AND "+notCertifiedApplication, applicationCertificationClause([]string{ApplicationCertificationUncertified}))
-	assert.Equal(t, "", applicationCertificationClause([]string{ApplicationCertificationAll}))
-	assert.Equal(t, "", applicationCertificationClause([]string{ApplicationCertificationCertified, ApplicationCertificationAll}))
+	assert.Equal(t, " AND "+notCertifiedApplication, applicationCertificationClause([]string{ApplicationCertificationFilterUncertified}))
+	assert.Equal(t, "", applicationCertificationClause([]string{ApplicationCertificationFilterAll}))
+	assert.Equal(t, "", applicationCertificationClause([]string{ApplicationCertificationFilterCertified, ApplicationCertificationFilterAll}))
 	assert.Equal(t, "", applicationCertificationClause([]string{
-		ApplicationCertificationUncertified, ApplicationCertificationCertified,
+		ApplicationCertificationFilterUncertified, ApplicationCertificationFilterCertified,
 	}))
 }
 
 func TestApplicationUserDomainClause(t *testing.T) {
 	assert.Equal(t, "", applicationUserDomainClause(nil))
-	assert.Equal(t, "", applicationUserDomainClause([]string{ApplicationUserDomainBound, ApplicationUserDomainUnbound}))
-	bound := applicationUserDomainClause([]string{ApplicationUserDomainBound})
+	assert.Equal(t, "", applicationUserDomainClause([]string{ApplicationUserDomainFilterBound, ApplicationUserDomainFilterUnbound}))
+	bound := applicationUserDomainClause([]string{ApplicationUserDomainFilterBound})
 	assert.True(t, strings.HasPrefix(bound, " AND EXISTS (SELECT 1 FROM jsonb_array_elements("))
 	assert.Contains(t, bound, namedUserDomain)
-	assert.Equal(t, strings.Replace(bound, " AND EXISTS", " AND NOT EXISTS", 1), applicationUserDomainClause([]string{ApplicationUserDomainUnbound}))
+	assert.Equal(t, strings.Replace(bound, " AND EXISTS", " AND NOT EXISTS", 1), applicationUserDomainClause([]string{ApplicationUserDomainFilterUnbound}))
 }
 
 func TestListAppliesCertificationAndUserDomainFilters(t *testing.T) {
@@ -169,7 +169,19 @@ func TestListAppliesCertificationAndUserDomainFilters(t *testing.T) {
 		WithArgs(20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	_, _, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, []string{ApplicationCertificationAll}, []string{ApplicationUserDomainBound}, true)
+	_, _, err := repo.List(context.Background(), nil, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, []string{ApplicationCertificationFilterAll}, []string{ApplicationUserDomainFilterBound}, true)
+	require.NoError(t, err)
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestDistinctTypesFollowCertification(t *testing.T) {
+	repo, mock, cleanup := setupAppRepoMock(t)
+	defer cleanup()
+
+	mock.ExpectQuery(`COALESCE\(\(a\.inventory_data->>'certification_level'\)::int, 0\) NOT IN \(4, 5\)`).
+		WillReturnRows(sqlmock.NewRows([]string{"instance_of", "name", "count"}))
+
+	_, err := repo.GetDistinctTypes(nil, true, []string{ApplicationCertificationFilterUncertified})
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }

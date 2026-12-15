@@ -17,6 +17,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/nethesis/my/backend/entities"
 	"github.com/nethesis/my/backend/helpers"
 	"github.com/nethesis/my/backend/logger"
 	"github.com/nethesis/my/backend/response"
@@ -122,7 +123,7 @@ func ExportApplications(c *gin.Context) {
 		return
 	}
 
-	filters := buildApplicationsFiltersMap(search, filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterStatuses)
+	filters := buildApplicationsFiltersMap(search, filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, c.QueryArray("parent_organization_id"), filterStatuses, certifications, userDomains)
 	if parents := c.QueryArray("parent_organization_id"); len(parents) > 0 {
 		filters["parent_organization_id"] = strings.Join(parents, ", ")
 	}
@@ -185,7 +186,7 @@ func ExportApplications(c *gin.Context) {
 }
 
 // buildApplicationsFiltersMap collects the applied filters for the PDF metadata and the log line
-func buildApplicationsFiltersMap(search string, filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterStatuses []string) map[string]interface{} {
+func buildApplicationsFiltersMap(search string, filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, parentOrgIDs, filterStatuses, certifications, userDomains []string) map[string]interface{} {
 	filters := make(map[string]interface{})
 
 	if search != "" {
@@ -203,8 +204,21 @@ func buildApplicationsFiltersMap(search string, filterTypes, filterVersions, fil
 	if len(filterOrgIDs) > 0 {
 		filters["organization_id"] = strings.Join(filterOrgIDs, ", ")
 	}
+	// the companies chosen, not their whole subtree the list expands them to
+	if len(parentOrgIDs) > 0 {
+		filters["parent_organization_id"] = strings.Join(parentOrgIDs, ", ")
+	}
 	if len(filterStatuses) > 0 {
 		filters["status"] = strings.Join(filterStatuses, ", ")
+	}
+	// the list takes the certified applications when no certification is given
+	if len(certifications) > 0 {
+		filters["certification"] = strings.Join(certifications, ", ")
+	} else {
+		filters["certification"] = entities.ApplicationCertificationFilterCertified
+	}
+	if len(userDomains) > 0 {
+		filters["user_domain"] = strings.Join(userDomains, ", ")
 	}
 
 	return filters

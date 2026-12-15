@@ -17974,6 +17974,8 @@ paths:
                           $ref: '#/components/schemas/ApplicationListItem'
                       pagination:
                         $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -18316,6 +18318,8 @@ paths:
                     - application: "nethvoice"
                       name: "NethVoice"
                       versions: ["nethvoice:1.5.4", "nethvoice:1.5.3"]
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

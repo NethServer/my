@@ -29,6 +29,9 @@ func TestApplicationCertificationStatus(t *testing.T) {
 		{"collabora", "ghcr.io/someone/collabora", 3, ApplicationCertificationOther},
 		{"jitsi", "ghcr.io/someone/jitsi", 1, ApplicationCertificationOther},
 		{"jitsi", "ghcr.io/someone/jitsi", 0, ApplicationCertificationOther},
+		// an unknown level says nothing about the image or the repository
+		{"nethvoice", "ghcr.io/someone/nethvoice", 0, ApplicationCertificationOther},
+		{"nethvoice", "ghcr.io/nethesis/nethvoice", 0, ApplicationCertificationOther},
 	}
 	for _, c := range cases {
 		app := &Application{InstanceOf: c.instanceOf, InventoryData: json.RawMessage(fmt.Sprintf(`{"certification_level": %d}`, c.level))}
@@ -38,9 +41,12 @@ func TestApplicationCertificationStatus(t *testing.T) {
 		assert.Equal(t, c.want, app.CertificationStatus(), "%s %s level %d", c.instanceOf, c.source, c.level)
 		assert.Equal(t, c.want, app.ToListItem().Certification)
 		assert.Equal(t, c.level, app.ToListItem().CertificationLevel)
+		app.SetCertification()
+		assert.Equal(t, c.want, app.Certification)
+		assert.Equal(t, c.level, app.CertificationLevel)
 	}
 
-	noData := &Application{InstanceOf: "jitsi"}
+	noData := &Application{InstanceOf: "nethvoice"}
 	assert.Equal(t, ApplicationCertificationOther, noData.CertificationStatus(), "no inventory data")
 	assert.Equal(t, 0, noData.GetCertificationLevel(), "no inventory data")
 	outOfRange := &Application{InstanceOf: "jitsi", InventoryData: json.RawMessage(`{"certification_level": 9}`)}

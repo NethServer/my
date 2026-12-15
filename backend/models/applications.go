@@ -45,9 +45,9 @@ type Application struct {
 	RebrandingEnabled bool    `json:"rebranding_enabled"`
 	RebrandingOrgID   *string `json:"rebranding_org_id,omitempty"`
 
-	// One of the ApplicationCertification* values (populated by handler)
+	// One of the ApplicationCertification* values (populated by SetCertification)
 	Certification string `json:"certification"`
-	// NethServer 8 certification level, 0 to 5; 0 when unknown (populated by handler)
+	// NethServer 8 certification level, 0 to 5; 0 when unknown (populated by SetCertification)
 	CertificationLevel int `json:"certification_level"`
 
 	// Customer the unassigned application is probably meant for (populated on
@@ -224,6 +224,11 @@ func (a *Application) CertificationStatus() string {
 	if level == 4 || level == 5 {
 		return ApplicationCertificationCertified
 	}
+	// with no level reported, nothing says that the image or the repository is not
+	// the official one
+	if level == 0 {
+		return ApplicationCertificationOther
+	}
 	if official, ours := OfficialApplicationImages[a.InstanceOf]; ours {
 		if a.Source != nil && *a.Source == official {
 			return ApplicationCertificationUnofficialRepository
@@ -231,6 +236,13 @@ func (a *Application) CertificationStatus() string {
 		return ApplicationCertificationUnofficialImage
 	}
 	return ApplicationCertificationOther
+}
+
+// SetCertification fills Certification and CertificationLevel, which the
+// responses carrying a single application include
+func (a *Application) SetCertification() {
+	a.Certification = a.CertificationStatus()
+	a.CertificationLevel = a.GetCertificationLevel()
 }
 
 // GetEffectiveDisplayName returns the display name or falls back to module_id

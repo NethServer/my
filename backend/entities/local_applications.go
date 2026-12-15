@@ -44,29 +44,29 @@ const certifiedApplication = "a.deleted_at IS NULL AND a.is_user_facing = TRUE A
 // ones (certification_level 4 or 5) are the default everywhere; uncertified are
 // all the others: our products, community and third-party applications.
 const (
-	ApplicationCertificationCertified   = "certified"
-	ApplicationCertificationUncertified = "uncertified"
-	ApplicationCertificationAll         = "all"
+	ApplicationCertificationFilterCertified   = "certified"
+	ApplicationCertificationFilterUncertified = "uncertified"
+	ApplicationCertificationFilterAll         = "all"
 )
 
 const notCertifiedApplication = "COALESCE((a.inventory_data->>'certification_level')::int, 0) NOT IN (4, 5)"
 
 // Values of the user domain filter of the applications list.
 const (
-	ApplicationUserDomainBound   = "bound"
-	ApplicationUserDomainUnbound = "unbound"
+	ApplicationUserDomainFilterBound   = "bound"
+	ApplicationUserDomainFilterUnbound = "unbound"
 )
 
 func ValidApplicationCertification(v string) bool {
 	switch v {
-	case ApplicationCertificationCertified, ApplicationCertificationUncertified, ApplicationCertificationAll:
+	case ApplicationCertificationFilterCertified, ApplicationCertificationFilterUncertified, ApplicationCertificationFilterAll:
 		return true
 	}
 	return false
 }
 
 func ValidApplicationUserDomain(v string) bool {
-	return v == ApplicationUserDomainBound || v == ApplicationUserDomainUnbound
+	return v == ApplicationUserDomainFilterBound || v == ApplicationUserDomainFilterUnbound
 }
 
 // applicationCertificationClause filters "applications a" on the given
@@ -75,11 +75,11 @@ func applicationCertificationClause(certifications []string) string {
 	hasCertified, hasUncertified := false, false
 	for _, c := range certifications {
 		switch c {
-		case ApplicationCertificationAll:
+		case ApplicationCertificationFilterAll:
 			return ""
-		case ApplicationCertificationCertified:
+		case ApplicationCertificationFilterCertified:
 			hasCertified = true
-		case ApplicationCertificationUncertified:
+		case ApplicationCertificationFilterUncertified:
 			hasUncertified = true
 		}
 	}
@@ -99,8 +99,8 @@ func applicationCertificationClause(certifications []string) string {
 func applicationUserDomainClause(userDomains []string) string {
 	bound, unbound := false, false
 	for _, v := range userDomains {
-		bound = bound || v == ApplicationUserDomainBound
-		unbound = unbound || v == ApplicationUserDomainUnbound
+		bound = bound || v == ApplicationUserDomainFilterBound
+		unbound = unbound || v == ApplicationUserDomainFilterUnbound
 	}
 	if bound == unbound {
 		return ""

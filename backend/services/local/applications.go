@@ -73,6 +73,10 @@ func (s *LocalApplicationsService) GetApplication(id, userOrgRole, userOrgID str
 		return nil, fmt.Errorf("access denied: user cannot access this application")
 	}
 
+	// here, so that every response carrying the application has them: the
+	// detail, and the update, assign and unassign results
+	app.SetCertification()
+
 	return app, nil
 }
 
