@@ -78,5 +78,5 @@ export function useAssigneeFilter() {
     searchInput.value = query
   }
 
-  return { options, filterOptions, loading, onSearch, currentSearch }
+  return { filterOptions, loading, onSearch }
 }

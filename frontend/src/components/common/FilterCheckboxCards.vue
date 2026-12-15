@@ -4,8 +4,12 @@
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { NeCheckboxCards, type NeCheckboxCardsOption } from '@nethesis/vue-components'
+import { computed, useId } from 'vue'
+import {
+  NeCheckboxCards,
+  NeFormItemLabel,
+  type NeCheckboxCardsOption,
+} from '@nethesis/vue-components'
 
 // a filter of few options in the all filters drawer, as checkbox cards
 const props = defineProps<{
@@ -17,6 +21,9 @@ const props = defineProps<{
 
 const model = defineModel<string[]>({ required: true })
 
+const labelId = useId()
+const helperTextId = useId()
+
 // three options on one row, such as a scale of levels, not two plus one alone;
 // the classes are written whole, for Tailwind to find them
 const gridStyle = computed(() =>
@@ -27,10 +34,16 @@ const gridStyle = computed(() =>
 </script>
 
 <template>
-  <div>
-    <NeCheckboxCards v-model="model" :label="label" :options="options" :grid-style="gridStyle" />
-    <!-- the helper text of a field: NeCheckboxCards has none -->
-    <p v-if="helperText" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+  <!-- the group carries the label and the helper text, which NeCheckboxCards has no
+       prop for: screen readers read both when the focus enters the cards -->
+  <div
+    role="group"
+    :aria-labelledby="labelId"
+    :aria-describedby="helperText ? helperTextId : undefined"
+  >
+    <NeFormItemLabel :id="labelId">{{ label }}</NeFormItemLabel>
+    <NeCheckboxCards v-model="model" :options="options" :grid-style="gridStyle" />
+    <p v-if="helperText" :id="helperTextId" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
       {{ helperText }}
     </p>
   </div>

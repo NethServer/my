@@ -6,8 +6,7 @@
 <script setup lang="ts">
 import { NeDropdownFilterV2, type NeDropdownFilterV2Option } from '@nethesis/vue-components'
 import { useI18n } from 'vue-i18n'
-import { computed } from 'vue'
-import { WITH_COMMENTS_FILTER_ID, WITHOUT_COMMENTS_FILTER_ID } from '@/lib/alerts'
+import { useCommentsFilterOptions } from '@/composables/useCommentsFilterOptions'
 
 const { modelValue } = defineProps<{
   modelValue: NeDropdownFilterV2Option[]
@@ -19,10 +18,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const options = computed<NeDropdownFilterV2Option[]>(() => [
-  { id: WITH_COMMENTS_FILTER_ID, label: t('alerts.with_comments') },
-  { id: WITHOUT_COMMENTS_FILTER_ID, label: t('alerts.without_comments') },
-])
+const options = useCommentsFilterOptions()
 </script>
 
 <template>

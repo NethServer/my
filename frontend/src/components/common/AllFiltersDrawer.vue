@@ -4,7 +4,7 @@
 -->
 
 <script setup lang="ts">
-import { NeButton, NeSideDrawer } from '@nethesis/vue-components'
+import { NeButton, NeInlineNotification, NeSideDrawer } from '@nethesis/vue-components'
 import UpdatingSpinner from '@/components/common/UpdatingSpinner.vue'
 import { useUpdatingIndicator } from '@/composables/useUpdatingIndicator'
 
@@ -18,6 +18,10 @@ const props = defineProps<{
   showResultsUpdatingLabel: string
   // whether the results of the current filters are loading
   loading: boolean
+  // the error of the table, set when the results of the current filters did not load:
+  // the notification of the table is behind the drawer
+  errorTitle?: string
+  errorDescription?: string
 }>()
 
 const emit = defineEmits<{ close: []; reset: [] }>()
@@ -39,6 +43,12 @@ const isUpdatingShown = useUpdatingIndicator(() => props.loading)
   >
     <!-- the spacing of the fields of a form in a drawer -->
     <div class="flex flex-col gap-6">
+      <NeInlineNotification
+        v-if="errorTitle"
+        kind="error"
+        :title="errorTitle"
+        :description="errorDescription"
+      />
       <!-- explains the number of results when a text, out of sight, filters them too -->
       <p v-if="textFilter" class="text-sm text-gray-500 dark:text-gray-400">
         {{ $t('common.also_filtered_by_text', { text: textFilter }) }}
@@ -59,11 +69,14 @@ const isUpdatingShown = useUpdatingIndicator(() => props.loading)
           {{ $t('common.reset_filters') }}
         </NeButton>
         <NeButton kind="primary" size="lg" @click="emit('close')">
-          {{ isUpdatingShown ? showResultsUpdatingLabel : showResultsLabel }}
+          {{ isUpdatingShown || errorTitle ? showResultsUpdatingLabel : showResultsLabel }}
         </NeButton>
       </div>
     </div>
-    <!-- announces the number of results as the filters change -->
-    <span v-if="!loading" class="sr-only" aria-live="polite">{{ showResultsLabel }}</span>
+    <!-- announces the number of results as the filters change: always in the page, as
+         screen readers ignore a live region added with its text already in it -->
+    <span class="sr-only" aria-live="polite">{{
+      loading || errorTitle ? '' : showResultsLabel
+    }}</span>
   </NeSideDrawer>
 </template>

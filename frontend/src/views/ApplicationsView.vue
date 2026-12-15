@@ -7,11 +7,10 @@
 import ApplicationsTable from '@/components/applications/ApplicationsTable.vue'
 import {
   getExport,
-  isApplicationCertification,
-  isApplicationUserDomain,
   saveShowUnassignedAppsNotificationToStorage,
   SHOW_UNASSIGNED_APPS_NOTIFICATION,
 } from '@/lib/applications/applications'
+import { getApplicationsLinkFilters } from '@/lib/applications/applicationsLink'
 import { downloadFile, exportFileName, getExportLimitError } from '@/lib/common'
 import { useApplications } from '@/queries/applications/applications'
 import { useApplicationsTotal } from '@/queries/applications/applicationsTotal'
@@ -53,6 +52,7 @@ const {
   certifications,
   userDomains,
   setCertificationFilter,
+  resetCertificationFilter,
   setUserDomainFilter,
   sortBy,
   sortDescending,
@@ -86,7 +86,9 @@ const showUnassignedAppsNotification = computed(() => {
 
 const showUnassignedApps = () => {
   organizationFilter.value = [{ id: 'no_org', label: t('organizations.no_company') }]
-  // the count behind the notification includes the applications with no user domain
+  // the count behind the notification: applications of level 5, with or without a
+  // user domain
+  resetCertificationFilter()
   setUserDomainFilter([])
 }
 
@@ -96,55 +98,23 @@ if (route.query.unassigned === 'true') {
   router.replace({ query: {} })
 }
 
-// the filters render the label carried by the selection: the links pass the
-// organization and type names, as they may not be among the options the
-// dropdowns loaded
-const {
-  organization_id: orgId,
-  organization_name: orgName,
-  parent_organization_id: parentOrgId,
-  parent_organization_name: parentOrgName,
-  type,
-  type_name: typeName,
-  certification: certificationQuery,
-  user_domain: userDomainQuery,
-} = route.query
-
-const hasOrgQuery = typeof orgId === 'string' && !!orgId && typeof orgName === 'string' && !!orgName
-const hasParentOrgQuery =
-  typeof parentOrgId === 'string' &&
-  !!parentOrgId &&
-  typeof parentOrgName === 'string' &&
-  !!parentOrgName
-const hasTypeQuery =
-  typeof type === 'string' && !!type && typeof typeName === 'string' && !!typeName
-
 // one link can carry several filters, such as a company and a type
-if (hasOrgQuery || hasParentOrgQuery || hasTypeQuery) {
+const linkFilters = getApplicationsLinkFilters(route.query)
+if (linkFilters) {
   clearFilters()
-
-  if (hasOrgQuery) {
-    organizationFilter.value = [{ id: orgId, label: orgName }]
+  if (linkFilters.organization) {
+    organizationFilter.value = [linkFilters.organization]
   }
-
-  if (hasParentOrgQuery) {
-    parentOrganizationFilter.value = [{ id: parentOrgId, label: parentOrgName }]
+  if (linkFilters.parentOrganization) {
+    parentOrganizationFilter.value = [linkFilters.parentOrganization]
   }
-
-  if (hasTypeQuery) {
-    typeFilter.value = [{ id: type, label: typeName }]
+  if (linkFilters.type) {
+    typeFilter.value = [linkFilters.type]
   }
-
-  // `all` clears the certification filter, which shows every application
-  if (certificationQuery === 'all') {
-    setCertificationFilter([])
-  } else if (isApplicationCertification(certificationQuery)) {
-    setCertificationFilter([certificationQuery])
+  if (linkFilters.certifications) {
+    setCertificationFilter(linkFilters.certifications)
   }
-
-  // a link opens the list on what it counts: every application, unless it
-  // asks for the ones bound to a user domain or the others
-  setUserDomainFilter(isApplicationUserDomain(userDomainQuery) ? [userDomainQuery] : [])
+  setUserDomainFilter(linkFilters.userDomains)
   router.replace({ query: {} })
 }
 

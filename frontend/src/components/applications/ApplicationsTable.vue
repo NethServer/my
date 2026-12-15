@@ -46,10 +46,11 @@ import {
   getFqdns,
   isDefaultCertifications,
   isDefaultUserDomains,
+  isEveryCertification,
+  isApplicationCertification,
+  isApplicationUserDomain,
   isUpdateAvailable,
   type Application,
-  type ApplicationCertification,
-  type ApplicationUserDomain,
 } from '@/lib/applications/applications'
 import ClickToCopy from '@/components/common/ClickToCopy.vue'
 import ApplicationLogo from './ApplicationLogo.vue'
@@ -98,7 +99,6 @@ const {
 
 const { state: applicationFiltersState } = useApplicationFilters()
 
-// the filters of the drawer that differ from their default
 // the active filters only the drawer shows: the toolbar ones show their own count
 const activeFiltersCount = computed(
   () => Number(versionFilter.value.length > 0) + Number(!isDefaultUserDomains(userDomains.value)),
@@ -172,12 +172,12 @@ const userDomainFilterOptions = computed<NeCheckboxCardsOption[]>(() => [
 // the drawer shows Certification and User domain as checkbox cards, which take ids
 const certificationCardsModel = computed({
   get: () => certifications.value,
-  set: (values) => setCertificationFilter(values as ApplicationCertification[]),
+  set: (values) => setCertificationFilter(values.filter(isApplicationCertification)),
 })
 
 const userDomainCardsModel = computed({
   get: () => userDomains.value,
-  set: (values) => setUserDomainFilter(values as ApplicationUserDomain[]),
+  set: (values) => setUserDomainFilter(values.filter(isApplicationUserDomain)),
 })
 
 // a combobox has no groups: each version also names its application
@@ -187,7 +187,8 @@ const versionComboboxOptions = computed<NeMultiselectComboboxOption[]>(() =>
   ),
 )
 
-const isFiltered = computed(() => {
+// the filters besides the certification level
+const isFilteredBesidesCertification = computed(() => {
   return (
     !!debouncedTextFilter.value ||
     !!typeFilter.value.length ||
@@ -195,21 +196,42 @@ const isFiltered = computed(() => {
     !!systemFilter.value.length ||
     !!organizationFilter.value.length ||
     !!parentOrganizationFilter.value.length ||
-    !isDefaultCertifications(certifications.value) ||
     !isDefaultUserDomains(userDomains.value)
   )
 })
 
-const isNoDataEmptyStateShown = computed(() => {
-  return !applicationsPage.value?.length && state.value.status === 'success' && !isFiltered.value
-})
+const isEmptyPage = computed(
+  () =>
+    !applicationsPage.value.length &&
+    state.value.status === 'success' &&
+    !isFilteredBesidesCertification.value,
+)
+
+// no application of level 5, with the default filters: the other levels may have some
+const isNoLevel5EmptyStateShown = computed(
+  () => isEmptyPage.value && isDefaultCertifications(certifications.value),
+)
+
+// no application at all: every level, no other filter
+const isNoDataEmptyStateShown = computed(
+  () => isEmptyPage.value && isEveryCertification(certifications.value),
+)
 
 const isNoMatchEmptyStateShown = computed(() => {
-  return !applicationsPage.value?.length && state.value.status === 'success' && !!isFiltered.value
+  return (
+    !applicationsPage.value.length &&
+    state.value.status === 'success' &&
+    !isNoLevel5EmptyStateShown.value &&
+    !isNoDataEmptyStateShown.value
+  )
 })
 
 const noEmptyStateShown = computed(() => {
-  return !isNoDataEmptyStateShown.value && !isNoMatchEmptyStateShown.value
+  return (
+    !isNoLevel5EmptyStateShown.value &&
+    !isNoDataEmptyStateShown.value &&
+    !isNoMatchEmptyStateShown.value
+  )
 })
 
 // reset version filter when product filter changes. Compare the ids, not the
@@ -362,9 +384,9 @@ const goToApplicationDetails = (application: Application) => {
         </div>
       </div>
     </div>
-    <!-- empty state: no certified application, with the default filters -->
+    <!-- empty state: no application of level 5, with the default filters -->
     <NeEmptyState
-      v-if="isNoDataEmptyStateShown"
+      v-if="isNoLevel5EmptyStateShown"
       :title="$t('applications.no_level_5_applications')"
       :description="$t('applications.no_level_5_applications_description')"
       :icon="faGridOne"
@@ -374,6 +396,14 @@ const goToApplicationDetails = (application: Application) => {
         {{ $t('applications.show_all_applications') }}
       </NeButton>
     </NeEmptyState>
+    <!-- empty state: no application at all -->
+    <NeEmptyState
+      v-else-if="isNoDataEmptyStateShown"
+      :title="$t('applications.no_applications')"
+      :description="$t('applications.no_applications_description')"
+      :icon="faGridOne"
+      class="bg-white dark:bg-gray-950"
+    />
     <!-- no application matching filter -->
     <NeEmptyState
       v-else-if="isNoMatchEmptyStateShown"
@@ -527,6 +557,10 @@ const goToApplicationDetails = (application: Application) => {
       :show-results-label="$t('applications.show_applications_count', pagination?.total_count ?? 0)"
       :show-results-updating-label="$t('applications.show_applications')"
       :loading="asyncStatus === 'loading'"
+      :error-title="
+        state.status === 'error' ? $t('applications.cannot_retrieve_applications') : undefined
+      "
+      :error-description="state.status === 'error' ? state.error.message : undefined"
       @close="isShownAllFiltersDrawer = false"
       @reset="clearFilters"
     >

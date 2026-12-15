@@ -955,7 +955,7 @@
     "assigned_company": "Azienda assegnataria",
     "certification_level": "Livello di certificazione",
     "level_n": "Livello {level}/5",
-    "level_0_description": "Livello sconosciuto",
+    "unknown_level": "Livello sconosciuto",
     "level_1_description": "Applicazione sviluppata da terze parti, non certificata",
     "level_2_description": "Applicazione sviluppata da terze parti, certificata dalla comunità di NethServer 8",
     "level_3_description": "Applicazione sviluppata da terze parti, certificata da Nethesis",
@@ -990,6 +990,8 @@
     "total_applications": "Applicazioni",
     "organization_applications": "Applicazioni",
     "system_applications": "Applicazioni del sistema",
+    "no_applications": "Nessuna applicazione",
+    "no_applications_description": "Le applicazioni appariranno qui quando verranno installate sui tuoi sistemi NethServer.",
     "no_level_5_applications": "Nessuna applicazione di livello 5",
     "no_level_5_applications_description": "Il filtro @:{'applications.certification_level'} mostra solo le applicazioni di livello 5."
   },

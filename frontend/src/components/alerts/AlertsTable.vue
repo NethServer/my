@@ -57,13 +57,13 @@ import {
   getSeverityBadgeKind,
   isAlertSilenced,
   SEVERITY_FILTER_OPTIONS,
-  WITH_COMMENTS_FILTER_ID,
-  WITHOUT_COMMENTS_FILTER_ID,
   type Alert,
   type AlertSortBy,
 } from '@/lib/alerts'
 import { setPendingAlertState, isProcessing } from '@/lib/alertPendingStates'
 import { type AlertFilterAlert } from '@/lib/alertFilters'
+import { joinOptionIds } from '@/lib/common'
+import { useCommentsFilterOptions } from '@/composables/useCommentsFilterOptions'
 import { useNotificationsStore } from '@/stores/notifications'
 import { canManageSystems, canReadUsers } from '@/lib/permissions'
 import OrganizationIconAndLink from '@/components/organizations/OrganizationIconAndLink.vue'
@@ -181,14 +181,10 @@ const statusFilterOptions: NeDropdownFilterV2Option[] = [
   { id: 'suppressed', label: t('alerts.muted') },
 ]
 
-const commentsFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
-  { id: WITH_COMMENTS_FILTER_ID, label: t('alerts.with_comments') },
-  { id: WITHOUT_COMMENTS_FILTER_ID, label: t('alerts.without_comments') },
-])
+const commentsFilterOptions = useCommentsFilterOptions()
 
 // ── All filters drawer ─────────────────────────────────────────────────────────
 
-// the filters of the drawer that differ from their default
 // the active filters only the drawer shows: the toolbar ones show their own count
 const activeFiltersCount = computed(
   () =>
@@ -236,7 +232,7 @@ watch(
     organizationIds,
     commentsFilters,
     assigneeFilters,
-  ],
+  ].map((filter) => () => joinOptionIds(filter.value)),
   () => {
     pageNum.value = 1
   },
@@ -729,6 +725,9 @@ function goToSystems() {
       :show-results-label="$t('alerts.show_alerts_count', pagination?.total_count ?? 0)"
       :show-results-updating-label="$t('alerts.show_alerts')"
       :loading="alertsAsyncStatus === 'loading'"
+      :error-title="
+        alertsState.status === 'error' ? $t('alerts.cannot_retrieve_alerts') : undefined
+      "
       @close="isShownAllFiltersDrawer = false"
       @reset="clearFilters"
     >

@@ -5,6 +5,12 @@ export const MIN_SEARCH_LENGTH = 2
 
 export const OPTIONS_PAGE_SIZE = 50
 
+// The ids of the options selected in a filter, as one value to watch: a combobox
+// of the all filters drawer gives back an equal copy of its selection when it
+// mounts, and comparing the arrays would take that copy for a change
+export const joinOptionIds = (options: { id: string }[]) =>
+  options.map((option) => option.id).join(',')
+
 export interface Pagination {
   has_next: boolean
   has_prev: boolean

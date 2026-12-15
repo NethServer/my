@@ -30,11 +30,26 @@ const isUnofficial = computed(
   () => issue.value === 'unofficial_image' || issue.value === 'unofficial_repository',
 )
 const isShown = computed(() => !!issue.value || props.showCertified)
-const label = computed(() =>
-  isUnofficial.value
-    ? t(`applications.${issue.value}`)
-    : t('applications.level_n', { level: level.value }),
+// level 0: the cluster did not report it
+const levelLabel = computed(() =>
+  level.value ? t('applications.level_n', { level: level.value }) : t('applications.unknown_level'),
 )
+const label = computed(() =>
+  isUnofficial.value ? t(`applications.${issue.value}`) : levelLabel.value,
+)
+const issueDescription = computed(() =>
+  isUnofficial.value ? t(`applications.${issue.value}_tooltip`) : '',
+)
+const levelDescription = computed(() =>
+  level.value ? t(`applications.level_${level.value}_description`) : '',
+)
+// the text of the tooltip that the badge does not show
+const hiddenDescription = computed(() => {
+  const level = [isUnofficial.value ? levelLabel.value : '', levelDescription.value]
+    .filter(Boolean)
+    .join(', ')
+  return [issueDescription.value, level].filter(Boolean).join(' ')
+})
 </script>
 
 <template>
@@ -48,12 +63,15 @@ const label = computed(() =>
         <NeBadgeV2 :kind="issue === 'unofficial_image' ? 'amber' : 'gray'" size="xs">
           {{ label }}
         </NeBadgeV2>
+        <!-- the tooltip does not open from the keyboard yet: screen readers read its text
+             here -->
+        <span class="sr-only">{{ hiddenDescription }}</span>
       </button>
     </template>
     <template #content>
-      <p v-if="isUnofficial" class="mb-2">{{ $t(`applications.${issue}_tooltip`) }}</p>
-      <p class="font-medium">{{ $t('applications.level_n', { level }) }}</p>
-      <p>{{ $t(`applications.level_${level}_description`) }}</p>
+      <p v-if="issueDescription" class="mb-2">{{ issueDescription }}</p>
+      <p class="font-medium">{{ levelLabel }}</p>
+      <p v-if="levelDescription">{{ levelDescription }}</p>
     </template>
   </NeTooltip>
 </template>

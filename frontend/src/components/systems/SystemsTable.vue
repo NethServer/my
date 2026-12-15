@@ -213,7 +213,6 @@ const addonFilterOptions = computed<NeDropdownFilterV2Option[]>(() => {
   }
 })
 
-// the filters of the drawer that differ from their default
 // the active filters only the drawer shows: the toolbar ones show their own count
 const activeFiltersCount = computed(
   () =>
@@ -790,6 +789,8 @@ function onCloseSecretRegeneratedModal() {
       :show-results-label="$t('systems.show_systems_count', pagination?.total_count ?? 0)"
       :show-results-updating-label="$t('systems.show_systems')"
       :loading="asyncStatus === 'loading'"
+      :error-title="state.status === 'error' ? $t('systems.cannot_retrieve_systems') : undefined"
+      :error-description="state.status === 'error' ? state.error.message : undefined"
       @close="isShownAllFiltersDrawer = false"
       @reset="resetFilters"
     >

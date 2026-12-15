@@ -1,7 +1,7 @@
 //  Copyright (C) 2026 Nethesis S.r.l.
 //  SPDX-License-Identifier: GPL-3.0-or-later
 
-import { MIN_SEARCH_LENGTH } from '@/lib/common'
+import { joinOptionIds, MIN_SEARCH_LENGTH } from '@/lib/common'
 import { DEFAULT_PAGE_SIZE, loadPageSizeFromStorage } from '@/lib/tablePageSize'
 import { useLoginStore } from '@/stores/login'
 import { defineQuery, useQuery } from '@pinia/colada'
@@ -122,51 +122,21 @@ export const useApplications = defineQuery(() => {
     },
   )
 
-  // reset to first page when type filter changes
+  // back to the first page when a filter changes
   watch(
-    () => typeFilter.value,
+    [
+      () => joinOptionIds(typeFilter.value),
+      () => joinOptionIds(versionFilter.value),
+      () => joinOptionIds(systemFilter.value),
+      () => joinOptionIds(organizationFilter.value),
+      () => joinOptionIds(parentOrganizationFilter.value),
+      () => certifications.value.join(','),
+      () => userDomains.value.join(','),
+    ],
     () => {
       pageNum.value = 1
     },
   )
-
-  // reset to first page when version filter changes
-  watch(
-    () => versionFilter.value,
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // reset to first page when system filter changes
-  watch(
-    () => systemFilter.value,
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // watch the selected org ids by value (not the array reference): reset to the
-  // first page when the assigned company selection changes
-  watch(
-    () => organizationFilter.value.map((o) => o.id).join(','),
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // reset to first page when Managed by filter changes
-  watch(
-    () => parentOrganizationFilter.value,
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // reset to first page when the certification or user domain filter changes
-  watch([() => certifications.value.join(','), () => userDomains.value.join(',')], () => {
-    pageNum.value = 1
-  })
 
   const setCertificationFilter = (values: ApplicationCertification[]) => {
     certificationFilter.value = values.map((id) => ({ id, label: id }))

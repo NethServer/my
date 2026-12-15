@@ -154,6 +154,10 @@ export const isApplicationCertification = (value: unknown): value is Application
 export const isDefaultCertifications = (certifications: ApplicationCertification[]) =>
   certifications.length === 1 && certifications[0] === 'certified'
 
+// no certification filter: none or both selected show every level
+export const isEveryCertification = (certifications: ApplicationCertification[]) =>
+  certifications.length !== 1
+
 // Query-string values of the certification filter: nothing for the default,
 // which the server applies, and `all` when no certification is selected.
 export const getCertificationParams = (certifications: ApplicationCertification[]) => {

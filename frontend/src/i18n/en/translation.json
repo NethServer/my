@@ -1037,7 +1037,7 @@
     "assigned_company": "Assigned company",
     "certification_level": "Certification level",
     "level_n": "Level {level}/5",
-    "level_0_description": "Unknown level",
+    "unknown_level": "Unknown level",
     "level_1_description": "Application developed by third parties, not certified",
     "level_2_description": "Application developed by third parties, certified by the NethServer 8 community",
     "level_3_description": "Application developed by third parties, certified by Nethesis",
@@ -1072,6 +1072,8 @@
     "total_applications": "Applications",
     "organization_applications": "Applications",
     "system_applications": "System applications",
+    "no_applications": "No applications yet",
+    "no_applications_description": "Applications will appear here when they are installed on your NethServer systems.",
     "no_level_5_applications": "No applications of level 5",
     "no_level_5_applications_description": "The @:{'applications.certification_level'} filter shows only the applications of level 5."
   },
