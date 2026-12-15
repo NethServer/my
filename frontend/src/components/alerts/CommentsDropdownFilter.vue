@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { NeDropdownFilterV2, type NeDropdownFilterV2Option } from '@nethesis/vue-components'
 import { useI18n } from 'vue-i18n'
-import { useCommentsFilterOptions } from '@/composables/useCommentsFilterOptions'
+import { useCommentsFilterOptions } from '@/composables/alerts/useCommentsFilterOptions'
 
 const { modelValue } = defineProps<{
   modelValue: NeDropdownFilterV2Option[]

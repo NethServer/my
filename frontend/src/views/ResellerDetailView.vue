@@ -7,7 +7,7 @@
 import { NeBadgeV2, NeHeading, NeInlineNotification, NeSkeleton } from '@nethesis/vue-components'
 import { faServer, faBuilding } from '@fortawesome/free-solid-svg-icons'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
-import { useIsOwnCompany } from '@/composables/useIsOwnCompany'
+import { useIsOwnCompany } from '@/composables/organizations/useIsOwnCompany'
 import { useResellerDetail } from '@/queries/organizations/resellerDetail'
 import ResellerInfoCard from '@/components/resellers/ResellerInfoCard.vue'
 import OrganizationContactsCard from '@/components/organizations/OrganizationContactsCard.vue'

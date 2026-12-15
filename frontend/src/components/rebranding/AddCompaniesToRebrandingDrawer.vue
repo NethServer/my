@@ -15,7 +15,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQueryCache } from '@pinia/colada'
 import type { AxiosError } from 'axios'
-import { useAvailableRebrandingOrganizations } from '@/composables/useAvailableRebrandingOrganizations'
+import { useAvailableRebrandingOrganizations } from '@/composables/rebranding/useAvailableRebrandingOrganizations'
 import { getValidationIssues, isValidationError } from '@/lib/validation'
 import {
   REBRANDING_AVAILABLE_KEY,

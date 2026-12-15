@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { NeButton, NeInlineNotification, NeSideDrawer } from '@nethesis/vue-components'
 import UpdatingSpinner from '@/components/common/UpdatingSpinner.vue'
-import { useUpdatingIndicator } from '@/composables/useUpdatingIndicator'
+import { useUpdatingIndicator } from '@/composables/common/useUpdatingIndicator'
 
 const props = defineProps<{
   isShown: boolean

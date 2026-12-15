@@ -4,7 +4,7 @@
 import { MIN_SEARCH_LENGTH } from '@/lib/common'
 import { DEFAULT_PAGE_SIZE, loadPageSizeFromStorage } from '@/lib/tablePageSize'
 import { getUsers, USERS_KEY, USERS_TABLE_ID, type User, type UserStatus } from '@/lib/users/users'
-import { useHideDeletedStatus } from '@/composables/useHideDeletedStatus'
+import { useHideDeletedStatus } from '@/composables/common/useHideDeletedStatus'
 import { useLoginStore } from '@/stores/login'
 import { defineQuery, useQuery } from '@pinia/colada'
 import { useDebounceFn } from '@vueuse/core'

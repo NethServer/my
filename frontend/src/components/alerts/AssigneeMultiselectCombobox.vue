@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { NeMultiselectCombobox, type NeDropdownFilterV2Option } from '@nethesis/vue-components'
 import { useI18n } from 'vue-i18n'
-import { useAssigneeFilter } from '@/composables/useAssigneeFilter'
-import { useMultiselectComboboxLabels } from '@/composables/useMultiselectComboboxLabels'
+import { useAssigneeFilter } from '@/composables/alerts/useAssigneeFilter'
+import { useMultiselectComboboxLabels } from '@/composables/common/useMultiselectComboboxLabels'
 import { OPTIONS_PAGE_SIZE } from '@/lib/common'
 
 // the field form of AssigneeDropdownFilter, with the same values: for a filter in a drawer

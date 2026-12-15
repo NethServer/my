@@ -16,7 +16,7 @@ import {
   type PreviewTheme,
 } from '@/lib/rebranding/previewTheme'
 import type { RebrandingAssetName } from '@/lib/rebranding/rebranding'
-import type { RebrandingAssetUrls } from '@/composables/useRebrandingAssetUrls'
+import type { RebrandingAssetUrls } from '@/composables/rebranding/useRebrandingAssetUrls'
 import TopBarPreview from './TopBarPreview.vue'
 import LoginScreenPreview from './LoginScreenPreview.vue'
 import BrowserChrome from './BrowserChrome.vue'

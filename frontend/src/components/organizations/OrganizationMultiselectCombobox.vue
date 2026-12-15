@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { NeMultiselectCombobox, type NeDropdownFilterV2Option } from '@nethesis/vue-components'
 import { useI18n } from 'vue-i18n'
-import { useOrganizationFilter } from '@/composables/useOrganizationFilter'
-import { useMultiselectComboboxLabels } from '@/composables/useMultiselectComboboxLabels'
+import { useOrganizationFilter } from '@/composables/organizations/useOrganizationFilter'
+import { useMultiselectComboboxLabels } from '@/composables/common/useMultiselectComboboxLabels'
 import { computed } from 'vue'
 import { OPTIONS_PAGE_SIZE } from '@/lib/common'
 

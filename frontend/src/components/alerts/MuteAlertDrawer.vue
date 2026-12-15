@@ -24,7 +24,7 @@ import {
 import { setPendingAlertState } from '@/lib/alertPendingStates'
 import AlertEventsTimeline from '@/components/alerts/AlertEventsTimeline.vue'
 import { useNotificationsStore } from '@/stores/notifications'
-import { useDatePickerProps } from '@/composables/useDatePickerProps'
+import { useDatePickerProps } from '@/composables/common/useDatePickerProps'
 
 const { isShown = false, alert = undefined } = defineProps<{
   isShown: boolean

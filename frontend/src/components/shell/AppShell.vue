@@ -17,7 +17,7 @@ import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import TopBar from './TopBar.vue'
 import NotificationDrawer from './NotificationDrawer.vue'
 import LoggedUserCard from './LoggedUserCard.vue'
-import { useKapaWidget } from '@/composables/useKapaWidget'
+import { useKapaWidget } from '@/composables/common/useKapaWidget'
 
 const themeStore = useThemeStore()
 

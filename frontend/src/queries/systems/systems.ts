@@ -10,7 +10,7 @@ import {
   type SystemSortBy,
   type SystemStatus,
 } from '@/lib/systems/systems'
-import { useHideDeletedStatus } from '@/composables/useHideDeletedStatus'
+import { useHideDeletedStatus } from '@/composables/common/useHideDeletedStatus'
 import { useLoginStore } from '@/stores/login'
 import { defineQuery, useQuery } from '@pinia/colada'
 import { useDebounceFn } from '@vueuse/core'

@@ -10,7 +10,7 @@
 
 <script setup lang="ts">
 import { NeSpinner } from '@nethesis/vue-components'
-import { useUpdatingIndicator } from '@/composables/useUpdatingIndicator'
+import { useUpdatingIndicator } from '@/composables/common/useUpdatingIndicator'
 
 // required: created and destroyed with v-if, as before, it could not outlast
 // a quick refresh, and without the prop it would never show

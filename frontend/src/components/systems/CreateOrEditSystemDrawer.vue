@@ -18,7 +18,7 @@ import {
 } from '@nethesis/vue-components'
 import OrganizationCombobox from '@/components/organizations/OrganizationCombobox.vue'
 import CreatedOnBehalfOfCombobox from '@/components/organizations/CreatedOnBehalfOfCombobox.vue'
-import { useHasAttributableOrganizations } from '@/composables/useOrganizationFilter'
+import { useHasAttributableOrganizations } from '@/composables/organizations/useOrganizationFilter'
 import { computed, ref, useTemplateRef, watch, type ShallowRef } from 'vue'
 import {
   CreateSystemSchema,

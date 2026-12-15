@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { NeDropdownFilterV2, type NeDropdownFilterV2Option } from '@nethesis/vue-components'
 import { useI18n } from 'vue-i18n'
-import { useAssigneeFilter } from '@/composables/useAssigneeFilter'
+import { useAssigneeFilter } from '@/composables/alerts/useAssigneeFilter'
 import { OPTIONS_PAGE_SIZE } from '@/lib/common'
 
 const { modelValue, label } = defineProps<{

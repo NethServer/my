@@ -91,7 +91,7 @@ import AllFiltersButton from '@/components/common/AllFiltersButton.vue'
 import AllFiltersDrawer from '@/components/common/AllFiltersDrawer.vue'
 import FilterCheckboxCards from '@/components/common/FilterCheckboxCards.vue'
 import OrganizationMultiselectCombobox from '@/components/organizations/OrganizationMultiselectCombobox.vue'
-import { useMultiselectComboboxLabels } from '@/composables/useMultiselectComboboxLabels'
+import { useMultiselectComboboxLabels } from '@/composables/common/useMultiselectComboboxLabels'
 
 const { isShownCreateSystemDrawer = false } = defineProps<{
   isShownCreateSystemDrawer: boolean

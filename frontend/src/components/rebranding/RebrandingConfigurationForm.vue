@@ -14,7 +14,7 @@ import {
   type RebrandingAssetName,
 } from '@/lib/rebranding/rebranding'
 import type { AssetSlots } from '@/lib/rebranding/rebrandingAssets'
-import type { RebrandingAssetUrls } from '@/composables/useRebrandingAssetUrls'
+import type { RebrandingAssetUrls } from '@/composables/rebranding/useRebrandingAssetUrls'
 import RebrandingAssetField from './RebrandingAssetField.vue'
 
 const {

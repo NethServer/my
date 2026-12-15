@@ -10,7 +10,7 @@ import {
   type DistributorStatus,
 } from '@/lib/organizations/distributors'
 import { DEFAULT_PAGE_SIZE, loadPageSizeFromStorage } from '@/lib/tablePageSize'
-import { useHideDeletedStatus } from '@/composables/useHideDeletedStatus'
+import { useHideDeletedStatus } from '@/composables/common/useHideDeletedStatus'
 import { useLoginStore } from '@/stores/login'
 import { defineQuery, useQuery } from '@pinia/colada'
 import { useDebounceFn } from '@vueuse/core'

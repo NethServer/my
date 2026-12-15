@@ -34,7 +34,7 @@ import {
 } from '@nethesis/vue-components'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import UpdatingSpinner from '@/components/common/UpdatingSpinner.vue'
-import { useDatePickerProps } from '@/composables/useDatePickerProps'
+import { useDatePickerProps } from '@/composables/common/useDatePickerProps'
 import {
   faChevronDown,
   faChevronUp,

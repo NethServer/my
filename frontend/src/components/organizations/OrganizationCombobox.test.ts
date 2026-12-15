@@ -19,7 +19,7 @@ const servedPage: OrganizationSearchResult[] = [
 // tell server-side scoping apart from filtering the served page.
 let requestedTypes: string[] | undefined
 
-vi.mock('@/composables/useOrganizationFilter', () => ({
+vi.mock('@/composables/organizations/useOrganizationFilter', () => ({
   useOrganizationFilter: (
     _enabled?: MaybeRefOrGetter<boolean>,
     types?: MaybeRefOrGetter<string[] | undefined>,

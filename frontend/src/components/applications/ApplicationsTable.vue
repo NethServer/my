@@ -71,7 +71,7 @@ import AllFiltersDrawer from '@/components/common/AllFiltersDrawer.vue'
 import FilterCheckboxCards from '@/components/common/FilterCheckboxCards.vue'
 import SystemMultiselectCombobox from '@/components/systems/SystemMultiselectCombobox.vue'
 import OrganizationMultiselectCombobox from '@/components/organizations/OrganizationMultiselectCombobox.vue'
-import { useMultiselectComboboxLabels } from '@/composables/useMultiselectComboboxLabels'
+import { useMultiselectComboboxLabels } from '@/composables/common/useMultiselectComboboxLabels'
 
 const { t } = useI18n()
 const {
