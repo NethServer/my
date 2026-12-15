@@ -727,6 +727,7 @@ function goToSystems() {
     <AllFiltersDrawer
       :is-shown="isShownAllFiltersDrawer"
       :show-results-label="$t('alerts.show_alerts_count', pagination?.total_count ?? 0)"
+      :show-results-updating-label="$t('alerts.show_alerts')"
       :loading="alertsAsyncStatus === 'loading'"
       @close="isShownAllFiltersDrawer = false"
       @reset="clearFilters"

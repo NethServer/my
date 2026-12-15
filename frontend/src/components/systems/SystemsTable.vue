@@ -788,6 +788,7 @@ function onCloseSecretRegeneratedModal() {
       :is-shown="isShownAllFiltersDrawer"
       :text-filter="debouncedTextFilter"
       :show-results-label="$t('systems.show_systems_count', pagination?.total_count ?? 0)"
+      :show-results-updating-label="$t('systems.show_systems')"
       :loading="asyncStatus === 'loading'"
       @close="isShownAllFiltersDrawer = false"
       @reset="resetFilters"

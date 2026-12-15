@@ -10,10 +10,7 @@
 
 <script setup lang="ts">
 import { NeSpinner } from '@nethesis/vue-components'
-import { onBeforeUnmount, ref, watch } from 'vue'
-
-// the --duration-loading-delay of main.css, which a timer cannot read
-const LOADING_DELAY_MS = 500
+import { useUpdatingIndicator } from '@/composables/useUpdatingIndicator'
 
 // required: created and destroyed with v-if, as before, it could not outlast
 // a quick refresh, and without the prop it would never show
@@ -21,40 +18,7 @@ const { updating } = defineProps<{
   updating: boolean
 }>()
 
-const isShown = ref(false)
-let shownAt = 0
-let timer: ReturnType<typeof setTimeout> | undefined
-
-function clearTimer() {
-  clearTimeout(timer)
-  timer = undefined
-}
-
-watch(
-  () => updating,
-  (isUpdating) => {
-    clearTimer()
-    if (isUpdating) {
-      if (!isShown.value) {
-        timer = setTimeout(() => {
-          isShown.value = true
-          shownAt = Date.now()
-        }, LOADING_DELAY_MS)
-      }
-    } else if (isShown.value) {
-      const remaining = LOADING_DELAY_MS - (Date.now() - shownAt)
-      timer = setTimeout(
-        () => {
-          isShown.value = false
-        },
-        Math.max(0, remaining),
-      )
-    }
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(clearTimer)
+const isShown = useUpdatingIndicator(() => updating)
 </script>
 
 <template>

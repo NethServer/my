@@ -525,6 +525,7 @@ const goToApplicationDetails = (application: Application) => {
       :is-shown="isShownAllFiltersDrawer"
       :text-filter="debouncedTextFilter"
       :show-results-label="$t('applications.show_applications_count', pagination?.total_count ?? 0)"
+      :show-results-updating-label="$t('applications.show_applications')"
       :loading="asyncStatus === 'loading'"
       @close="isShownAllFiltersDrawer = false"
       @reset="clearFilters"

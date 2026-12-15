@@ -712,6 +712,7 @@
   },
   "systems": {
     "show_systems_count": "Mostra {n} sistema | Mostra {n} sistemi",
+    "show_systems": "Mostra sistemi",
     "title": "Sistemi",
     "page_description": "Elenco dei sistemi NethServer e NethSecurity con licenza.",
     "system": "Sistema",
@@ -936,6 +937,7 @@
     "cannot_retrieve_applications": "Impossibile recuperare le applicazioni",
     "show_all_applications": "Mostra tutte le applicazioni",
     "show_applications_count": "Mostra {n} applicazione | Mostra {n} applicazioni",
+    "show_applications": "Mostra applicazioni",
     "both_or_none_filter_description": "Seleziona entrambe o nessuna per mostrare tutte le applicazioni.",
     "no_applications_found": "Nessuna applicazione trovata",
     "filter_applications": "Filtra per nome, sistema o FQDN",
@@ -1446,6 +1448,7 @@
   },
   "alerts": {
     "show_alerts_count": "Mostra {n} allarme | Mostra {n} allarmi",
+    "show_alerts": "Mostra allarmi",
     "both_or_none_filter_description": "Seleziona entrambe o nessuna per mostrare tutti gli allarmi.",
     "title": "Allarmi",
     "cannot_retrieve_alerts": "Impossibile recuperare gli allarmi",

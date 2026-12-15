@@ -5,18 +5,26 @@
 
 <script setup lang="ts">
 import { NeButton, NeSideDrawer } from '@nethesis/vue-components'
+import UpdatingSpinner from '@/components/common/UpdatingSpinner.vue'
+import { useUpdatingIndicator } from '@/composables/useUpdatingIndicator'
 
-defineProps<{
+const props = defineProps<{
   isShown: boolean
   // the text filter of the toolbar: the drawer lacks it, but the results depend on it
   textFilter?: string
   // the label of the button that closes the drawer, with the number of results
   showResultsLabel: string
+  // the same label without the number, while the results load
+  showResultsUpdatingLabel: string
   // whether the results of the current filters are loading
   loading: boolean
 }>()
 
 const emit = defineEmits<{ close: []; reset: [] }>()
+
+// a refresh, not an action of the buttons: they stay as they are, and the number
+// of results, no longer right, goes away only when the load takes long enough
+const isUpdatingShown = useUpdatingIndicator(() => props.loading)
 </script>
 
 <template>
@@ -39,14 +47,21 @@ const emit = defineEmits<{ close: []; reset: [] }>()
     </div>
     <!-- footer -->
     <hr class="my-8" />
-    <!-- stacked on phones, the primary button first -->
-    <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-      <NeButton kind="tertiary" size="lg" @click="emit('reset')">
-        {{ $t('common.reset_filters') }}
-      </NeButton>
-      <NeButton kind="primary" size="lg" :loading="loading" @click="emit('close')">
-        {{ showResultsLabel }}
-      </NeButton>
+    <div class="flex items-center gap-3">
+      <!-- beside the buttons, so that none of them looks busy; not on phones, where it
+           would push the stacked buttons down -->
+      <div class="hidden sm:block">
+        <UpdatingSpinner :updating="loading" />
+      </div>
+      <!-- stacked on phones, the primary button first -->
+      <div class="flex grow flex-col-reverse gap-3 sm:ml-auto sm:grow-0 sm:flex-row">
+        <NeButton kind="tertiary" size="lg" @click="emit('reset')">
+          {{ $t('common.reset_filters') }}
+        </NeButton>
+        <NeButton kind="primary" size="lg" @click="emit('close')">
+          {{ isUpdatingShown ? showResultsUpdatingLabel : showResultsLabel }}
+        </NeButton>
+      </div>
     </div>
     <!-- announces the number of results as the filters change -->
     <span v-if="!loading" class="sr-only" aria-live="polite">{{ showResultsLabel }}</span>
