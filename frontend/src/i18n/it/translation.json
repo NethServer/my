@@ -27,7 +27,7 @@
     "any": "Qualsiasi",
     "reset_filters": "Reimposta filtri",
     "all_filters": "Tutti i filtri",
-    "active_filters_count": "{n} attivo | {n} attivi",
+    "more_active_filters_count": "altro {n} attivo | altri {n} attivi",
     "also_filtered_by_text": "I risultati sono filtrati anche dal testo '{text}'.",
     "try_changing_search_filters": "Prova a modificare i filtri di ricerca",
     "go_to_page": "Vai a {page}",

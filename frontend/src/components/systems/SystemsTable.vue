@@ -117,7 +117,6 @@ const {
   debouncedTextFilter,
   sortBy,
   sortDescending,
-  isDefaultStatusFilter,
   areDefaultFiltersApplied,
   resetFilters,
   resetStatusFilter,
@@ -215,16 +214,10 @@ const addonFilterOptions = computed<NeDropdownFilterV2Option[]>(() => {
 })
 
 // the filters of the drawer that differ from their default
+// the active filters only the drawer shows: the toolbar ones show their own count
 const activeFiltersCount = computed(
   () =>
-    [
-      productFilter,
-      versionFilter,
-      organizationFilter,
-      parentOrganizationFilter,
-      addonFilter,
-    ].filter((filter) => filter.value.length > 0).length +
-    Number(!isDefaultStatusFilter.value) +
+    [versionFilter, addonFilter].filter((filter) => filter.value.length > 0).length +
     Number(favoritesOnly.value),
 )
 

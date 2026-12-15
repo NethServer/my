@@ -99,13 +99,9 @@ const {
 const { state: applicationFiltersState } = useApplicationFilters()
 
 // the filters of the drawer that differ from their default
+// the active filters only the drawer shows: the toolbar ones show their own count
 const activeFiltersCount = computed(
-  () =>
-    [typeFilter, versionFilter, systemFilter, organizationFilter, parentOrganizationFilter].filter(
-      (filter) => filter.value.length > 0,
-    ).length +
-    Number(!isDefaultCertifications(certifications.value)) +
-    Number(!isDefaultUserDomains(userDomains.value)),
+  () => Number(versionFilter.value.length > 0) + Number(!isDefaultUserDomains(userDomains.value)),
 )
 
 const isShownAllFiltersDrawer = ref(false)

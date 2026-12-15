@@ -161,7 +161,6 @@ export const useAlerts = defineQuery(() => {
     commentsFilters,
     clearFilters,
     resetStatusFilter,
-    isDefaultStatusFilter,
     areDefaultFiltersApplied,
   }
 })

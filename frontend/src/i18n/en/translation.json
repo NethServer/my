@@ -28,7 +28,7 @@
     "any": "Any",
     "reset_filters": "Reset filters",
     "all_filters": "All filters",
-    "active_filters_count": "{n} active | {n} active",
+    "more_active_filters_count": "{n} more active | {n} more active",
     "also_filtered_by_text": "The results are also filtered by the text '{text}'.",
     "try_changing_search_filters": "Try changing your search filters",
     "go_to_page": "Go to {page}",

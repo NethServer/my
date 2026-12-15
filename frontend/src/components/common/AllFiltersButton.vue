@@ -9,7 +9,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { NeBadgeV2, NeButton } from '@nethesis/vue-components'
 
 defineProps<{
-  // the filters of the drawer that differ from their default
+  // the filters only the drawer shows that differ from their default
   activeCount: number
 }>()
 </script>
@@ -26,7 +26,7 @@ defineProps<{
       <NeBadgeV2 size="xs" kind="indigo" class="ml-2" aria-hidden="true">
         {{ activeCount }}
       </NeBadgeV2>
-      <span class="sr-only">{{ $t('common.active_filters_count', activeCount) }}</span>
+      <span class="sr-only">{{ $t('common.more_active_filters_count', activeCount) }}</span>
     </template>
   </NeButton>
 </template>

@@ -113,7 +113,6 @@ const {
   areDefaultFiltersApplied,
   clearFilters,
   resetStatusFilter,
-  isDefaultStatusFilter,
   refetch,
 } = useAlerts()
 
@@ -190,16 +189,11 @@ const commentsFilterOptions = computed<NeDropdownFilterV2Option[]>(() => [
 // ── All filters drawer ─────────────────────────────────────────────────────────
 
 // the filters of the drawer that differ from their default
+// the active filters only the drawer shows: the toolbar ones show their own count
 const activeFiltersCount = computed(
   () =>
-    [
-      severityFilters,
-      alertnameFilters,
-      systemKeyFilters,
-      organizationIds,
-      commentsFilters,
-      assigneeFilters,
-    ].filter((filter) => filter.value.length > 0).length + Number(!isDefaultStatusFilter()),
+    [systemKeyFilters, commentsFilters, assigneeFilters].filter((filter) => filter.value.length > 0)
+      .length,
 )
 
 const isShownAllFiltersDrawer = ref(false)
