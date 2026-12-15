@@ -212,10 +212,12 @@ const noEmptyStateShown = computed(() => {
   return !isNoDataEmptyStateShown.value && !isNoMatchEmptyStateShown.value
 })
 
+// reset version filter when product filter changes. Compare the ids, not the
+// array: the Type combobox of the drawer emits an equal copy when it mounts,
+// and that cleared the version chosen before
 watch(
-  () => typeFilter.value,
+  () => typeFilter.value.map((option) => option.id).join(),
   () => {
-    // reset version filter when product filter changes
     versionFilter.value = []
   },
 )

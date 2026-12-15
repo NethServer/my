@@ -275,10 +275,12 @@ watch(
   { immediate: true },
 )
 
+// reset version filter when product filter changes. Compare the ids, not the
+// array: the Product combobox of the drawer emits an equal copy when it mounts,
+// and that cleared the version chosen before
 watch(
-  () => productFilter.value,
+  () => productFilter.value.map((option) => option.id).join(),
   () => {
-    // reset version filter when product filter changes
     versionFilter.value = []
   },
 )
