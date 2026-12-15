@@ -47,6 +47,8 @@ type Application struct {
 
 	// One of the ApplicationCertification* values (populated by handler)
 	Certification string `json:"certification"`
+	// NethServer 8 certification level, 0 to 5; 0 when unknown (populated by handler)
+	CertificationLevel int `json:"certification_level"`
 
 	// Customer the unassigned application is probably meant for (populated on
 	// request by the list handler, see SuggestOrganizations)
@@ -123,6 +125,8 @@ type ApplicationListItem struct {
 	CreatedAt       time.Time            `json:"created_at"`
 	LastInventoryAt *time.Time           `json:"last_inventory_at"`
 	Certification   string               `json:"certification"`
+	// NethServer 8 certification level, 0 to 5; 0 when unknown
+	CertificationLevel int `json:"certification_level"`
 
 	// Rebranding info (populated by handler)
 	RebrandingEnabled bool    `json:"rebranding_enabled"`
@@ -182,10 +186,9 @@ const (
 	ApplicationCertificationUnofficialImage = "unofficial_image"
 	// one of our products on its official image, installed from another repository
 	ApplicationCertificationUnofficialRepository = "unofficial_repository"
-	// any other application from the community repository (level 2)
-	ApplicationCertificationCommunity = "community"
-	// any other application from a third-party repository
-	ApplicationCertificationThirdParty = "third_party"
+	// any other application: its level tells who certified it, as NethServer 8
+	// shows it
+	ApplicationCertificationOther = "other"
 )
 
 // OfficialApplicationImages maps the applications of our products to the image
@@ -199,16 +202,26 @@ var OfficialApplicationImages = map[string]string{
 	"samba":         "ghcr.io/nethserver/samba",
 }
 
-// CertificationStatus classifies the application into one of the
-// ApplicationCertification* values.
-func (a *Application) CertificationStatus() string {
+// GetCertificationLevel returns the NethServer 8 certification level the cluster
+// reports for the application, from 1 to 5; 0 when it is unknown.
+func (a *Application) GetCertificationLevel() int {
 	var data struct {
 		Level int `json:"certification_level"`
 	}
 	if len(a.InventoryData) > 0 {
 		_ = json.Unmarshal(a.InventoryData, &data)
 	}
-	if data.Level == 4 || data.Level == 5 {
+	if data.Level < 0 || data.Level > 5 {
+		return 0
+	}
+	return data.Level
+}
+
+// CertificationStatus classifies the application into one of the
+// ApplicationCertification* values.
+func (a *Application) CertificationStatus() string {
+	level := a.GetCertificationLevel()
+	if level == 4 || level == 5 {
 		return ApplicationCertificationCertified
 	}
 	if official, ours := OfficialApplicationImages[a.InstanceOf]; ours {
@@ -217,10 +230,7 @@ func (a *Application) CertificationStatus() string {
 		}
 		return ApplicationCertificationUnofficialImage
 	}
-	if data.Level == 2 {
-		return ApplicationCertificationCommunity
-	}
-	return ApplicationCertificationThirdParty
+	return ApplicationCertificationOther
 }
 
 // GetEffectiveDisplayName returns the display name or falls back to module_id
@@ -291,29 +301,30 @@ func (a *Application) GetServicesInfo() *ServicesInfo {
 // ToListItem converts a full application to a list item
 func (a *Application) ToListItem() *ApplicationListItem {
 	return &ApplicationListItem{
-		ID:                a.ID,
-		ModuleID:          a.ModuleID,
-		InstanceOf:        a.InstanceOf,
-		Name:              a.Name,
-		Source:            a.Source,
-		DisplayName:       a.DisplayName,
-		Version:           a.Version,
-		Status:            a.Status,
-		NodeID:            a.NodeID,
-		NodeLabel:         a.NodeLabel,
-		URL:               a.URL,
-		Notes:             a.Notes,
-		HasErrors:         a.HasServiceErrors(),
-		InventoryData:     a.InventoryData,
-		BackupData:        a.BackupData,
-		ServicesData:      a.ServicesData,
-		System:            a.System,
-		Organization:      a.Organization,
-		CreatedAt:         a.CreatedAt,
-		LastInventoryAt:   a.LastInventoryAt,
-		Certification:     a.CertificationStatus(),
-		RebrandingEnabled: a.RebrandingEnabled,
-		RebrandingOrgID:   a.RebrandingOrgID,
+		ID:                 a.ID,
+		ModuleID:           a.ModuleID,
+		InstanceOf:         a.InstanceOf,
+		Name:               a.Name,
+		Source:             a.Source,
+		DisplayName:        a.DisplayName,
+		Version:            a.Version,
+		Status:             a.Status,
+		NodeID:             a.NodeID,
+		NodeLabel:          a.NodeLabel,
+		URL:                a.URL,
+		Notes:              a.Notes,
+		HasErrors:          a.HasServiceErrors(),
+		InventoryData:      a.InventoryData,
+		BackupData:         a.BackupData,
+		ServicesData:       a.ServicesData,
+		System:             a.System,
+		Organization:       a.Organization,
+		CreatedAt:          a.CreatedAt,
+		LastInventoryAt:    a.LastInventoryAt,
+		Certification:      a.CertificationStatus(),
+		CertificationLevel: a.GetCertificationLevel(),
+		RebrandingEnabled:  a.RebrandingEnabled,
+		RebrandingOrgID:    a.RebrandingOrgID,
 
 		SuggestedOrganization: a.SuggestedOrganization,
 	}

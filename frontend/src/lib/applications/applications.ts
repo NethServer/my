@@ -39,14 +39,10 @@ export const ApplicationSchema = v.object({
   // image the module runs, e.g. ghcr.io/nethesis/nethvoice
   source: v.nullish(v.string()),
   certification: v.optional(
-    v.picklist([
-      'certified',
-      'unofficial_image',
-      'unofficial_repository',
-      'community',
-      'third_party',
-    ]),
+    v.picklist(['certified', 'unofficial_image', 'unofficial_repository', 'other']),
   ),
+  // NethServer 8 certification level, 0 to 5; 0 when unknown
+  certification_level: v.optional(v.number()),
   status: v.string(),
   node_id: v.number(),
   node_label: v.optional(v.string()),
@@ -90,6 +86,14 @@ export function getCertificationIssue(
     : undefined
 }
 
+// NethServer 8 certification level of the application, 0 to 5: 0 when unknown
+export function getCertificationLevel(
+  application: Pick<Application, 'certification_level'>,
+): number {
+  const level = application.certification_level ?? 0
+  return Number.isInteger(level) && level >= 0 && level <= 5 ? level : 0
+}
+
 // Whether the NS8 inventory reports a newer version of the module
 // (inventory_data.update_available). False when it was never reported.
 export function isUpdateAvailable(application: Pick<Application, 'inventory_data'>): boolean {
@@ -127,14 +131,16 @@ interface ApplicationsTotalResponse {
 }
 
 // Certifications the list can be filtered on, combined freely. certified: level
-// 4 or 5; uncertified: every other application, our products, community and
-// third-party ones. None or both selected means every application.
+// 4 or 5; uncertified: every other application, level 0 to 3, our products on
+// another image or repository included. None or both selected means every
+// application.
 export type ApplicationCertification = 'certified' | 'uncertified'
 
 export const DEFAULT_CERTIFICATIONS: ApplicationCertification[] = ['certified']
 
-export type CertificationIssue =
-  'unofficial_image' | 'unofficial_repository' | 'community' | 'third_party'
+// other: any application that is neither certified nor one of our products;
+// its NethServer 8 level tells who certified it
+export type CertificationIssue = 'unofficial_image' | 'unofficial_repository' | 'other'
 
 // Whether the application is bound to a user domain. None or both selected,
 // the default, means every application.

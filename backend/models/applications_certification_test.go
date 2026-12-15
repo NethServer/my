@@ -25,9 +25,10 @@ func TestApplicationCertificationStatus(t *testing.T) {
 		{"nethvoice", "ghcr.io/someone/nethvoice", 1, ApplicationCertificationUnofficialImage},
 		{"nethvoice", "ghcr.io/nethesis/ghsa-pjp3/nethvoice", 1, ApplicationCertificationUnofficialImage},
 		{"mail", "", 2, ApplicationCertificationUnofficialImage},
-		{"matrix", "ghcr.io/nethserver/matrix", 2, ApplicationCertificationCommunity},
-		{"jitsi", "ghcr.io/someone/jitsi", 1, ApplicationCertificationThirdParty},
-		{"jitsi", "ghcr.io/someone/jitsi", 0, ApplicationCertificationThirdParty},
+		{"matrix", "ghcr.io/nethserver/matrix", 2, ApplicationCertificationOther},
+		{"collabora", "ghcr.io/someone/collabora", 3, ApplicationCertificationOther},
+		{"jitsi", "ghcr.io/someone/jitsi", 1, ApplicationCertificationOther},
+		{"jitsi", "ghcr.io/someone/jitsi", 0, ApplicationCertificationOther},
 	}
 	for _, c := range cases {
 		app := &Application{InstanceOf: c.instanceOf, InventoryData: json.RawMessage(fmt.Sprintf(`{"certification_level": %d}`, c.level))}
@@ -36,7 +37,12 @@ func TestApplicationCertificationStatus(t *testing.T) {
 		}
 		assert.Equal(t, c.want, app.CertificationStatus(), "%s %s level %d", c.instanceOf, c.source, c.level)
 		assert.Equal(t, c.want, app.ToListItem().Certification)
+		assert.Equal(t, c.level, app.ToListItem().CertificationLevel)
 	}
 
-	assert.Equal(t, ApplicationCertificationThirdParty, (&Application{InstanceOf: "jitsi"}).CertificationStatus(), "no inventory data")
+	noData := &Application{InstanceOf: "jitsi"}
+	assert.Equal(t, ApplicationCertificationOther, noData.CertificationStatus(), "no inventory data")
+	assert.Equal(t, 0, noData.GetCertificationLevel(), "no inventory data")
+	outOfRange := &Application{InstanceOf: "jitsi", InventoryData: json.RawMessage(`{"certification_level": 9}`)}
+	assert.Equal(t, 0, outOfRange.GetCertificationLevel(), "level out of range")
 }

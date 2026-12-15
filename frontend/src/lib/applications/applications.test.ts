@@ -3,6 +3,7 @@
 
 import {
   getCertificationIssue,
+  getCertificationLevel,
   getQueryStringParams,
   getQueryStringParamsForExport,
 } from './applications'
@@ -112,6 +113,17 @@ describe('getCertificationIssue', () => {
 
   it('is the case the backend classified the application in', () => {
     expect(getCertificationIssue({ certification: 'unofficial_image' })).toBe('unofficial_image')
-    expect(getCertificationIssue({ certification: 'third_party' })).toBe('third_party')
+    expect(getCertificationIssue({ certification: 'other' })).toBe('other')
+  })
+})
+
+describe('getCertificationLevel', () => {
+  it('is the level the backend sends', () => {
+    expect(getCertificationLevel({ certification_level: 3 })).toBe(3)
+  })
+
+  it('is 0 when unknown or out of range', () => {
+    expect(getCertificationLevel({})).toBe(0)
+    expect(getCertificationLevel({ certification_level: 9 })).toBe(0)
   })
 })

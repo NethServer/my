@@ -166,6 +166,7 @@ func GetApplication(c *gin.Context) {
 	}
 
 	app.Certification = app.CertificationStatus()
+	app.CertificationLevel = app.GetCertificationLevel()
 
 	// Resolve rebranding info
 	if app.OrganizationID != nil && *app.OrganizationID != "" {

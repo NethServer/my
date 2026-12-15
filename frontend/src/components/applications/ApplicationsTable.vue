@@ -53,7 +53,7 @@ import {
 } from '@/lib/applications/applications'
 import ClickToCopy from '@/components/common/ClickToCopy.vue'
 import ApplicationLogo from './ApplicationLogo.vue'
-import CertificationIssueBadge from './CertificationIssueBadge.vue'
+import CertificationBadge from './CertificationBadge.vue'
 import { faGridOne } from '@nethesis/nethesis-solid-svg-icons'
 import AssignOrganizationDrawer from './AssignOrganizationDrawer.vue'
 import SetNotesDrawer from './SetNotesDrawer.vue'
@@ -164,8 +164,8 @@ const versionFilterOptions = computed(() => {
 })
 
 const certificationFilterOptions = computed<NeCheckboxCardsOption[]>(() => [
-  { id: 'certified', label: t('applications.certified_applications') },
-  { id: 'uncertified', label: t('applications.uncertified_applications') },
+  { id: 'certified', label: t('applications.level_4_or_5') },
+  { id: 'uncertified', label: t('applications.level_3_or_lower') },
 ])
 
 const userDomainFilterOptions = computed<NeCheckboxCardsOption[]>(() => [
@@ -303,7 +303,7 @@ const goToApplicationDetails = (application: Application) => {
           <NeDropdownFilterV2
             v-model="certificationFilter"
             kind="checkbox"
-            :label="t('applications.certification')"
+            :label="t('applications.certification_level')"
             :options="certificationFilterOptions"
             :show-clear-filter="false"
             v-bind="dropdownFilterLabels"
@@ -367,8 +367,8 @@ const goToApplicationDetails = (application: Application) => {
     <!-- empty state: no certified application, with the default filters -->
     <NeEmptyState
       v-if="isNoDataEmptyStateShown"
-      :title="$t('applications.no_certified_applications')"
-      :description="$t('applications.no_certified_applications_description')"
+      :title="$t('applications.no_level_4_or_5_applications')"
+      :description="$t('applications.no_level_4_or_5_applications_description')"
       :icon="faGridOne"
       class="bg-white dark:bg-gray-950"
     >
@@ -442,7 +442,7 @@ const goToApplicationDetails = (application: Application) => {
                   <span class="font-medium">
                     {{ item.name || '-' }}
                   </span>
-                  <CertificationIssueBadge :application="item" />
+                  <CertificationBadge :application="item" />
                 </div>
               </div>
             </NeTableCell>
@@ -535,7 +535,7 @@ const goToApplicationDetails = (application: Application) => {
            Certification first, as the options of Type and Version depend on it -->
       <FilterCheckboxCards
         v-model="certificationCardsModel"
-        :label="t('applications.certification')"
+        :label="t('applications.certification_level')"
         :options="certificationFilterOptions"
         :helper-text="t('applications.both_or_none_filter_description')"
       />
