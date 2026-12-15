@@ -1048,8 +1048,8 @@
     "unofficial_image_tooltip": "This application runs an image that is not the official one.",
     "unofficial_repository": "Unofficial repository",
     "unofficial_repository_tooltip": "This application runs the official image, but it was installed from a repository that is not the official one.",
-    "level_4_or_5": "Level 4 or 5",
-    "level_3_or_lower": "Level 3 or lower",
+    "level_5": "Level 5",
+    "lower_levels": "Lower levels",
     "user_domain": "User domain",
     "with_user_domain": "With user domain",
     "without_user_domain": "Without user domain",
@@ -1072,8 +1072,8 @@
     "total_applications": "Applications",
     "organization_applications": "Applications",
     "system_applications": "System applications",
-    "no_level_4_or_5_applications": "No applications of level 4 or 5",
-    "no_level_4_or_5_applications_description": "The @:{'applications.certification_level'} filter shows only the applications of level 4 or 5."
+    "no_level_5_applications": "No applications of level 5",
+    "no_level_5_applications_description": "The @:{'applications.certification_level'} filter shows only the applications of level 5."
   },
   "addons": {
     "title": "Add-ons",

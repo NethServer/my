@@ -160,8 +160,8 @@ const versionFilterOptions = computed(() => {
 })
 
 const certificationFilterOptions = computed<NeCheckboxCardsOption[]>(() => [
-  { id: 'certified', label: t('applications.level_4_or_5') },
-  { id: 'uncertified', label: t('applications.level_3_or_lower') },
+  { id: 'certified', label: t('applications.level_5') },
+  { id: 'uncertified', label: t('applications.lower_levels') },
 ])
 
 const userDomainFilterOptions = computed<NeCheckboxCardsOption[]>(() => [
@@ -365,8 +365,8 @@ const goToApplicationDetails = (application: Application) => {
     <!-- empty state: no certified application, with the default filters -->
     <NeEmptyState
       v-if="isNoDataEmptyStateShown"
-      :title="$t('applications.no_level_4_or_5_applications')"
-      :description="$t('applications.no_level_4_or_5_applications_description')"
+      :title="$t('applications.no_level_5_applications')"
+      :description="$t('applications.no_level_5_applications_description')"
       :icon="faGridOne"
       class="bg-white dark:bg-gray-950"
     >
