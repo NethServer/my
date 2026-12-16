@@ -1,7 +1,7 @@
 //  Copyright (C) 2025 Nethesis S.r.l.
 //  SPDX-License-Identifier: GPL-3.0-or-later
 
-import { MIN_SEARCH_LENGTH } from '@/lib/common'
+import { joinOptionIds, MIN_SEARCH_LENGTH } from '@/lib/common'
 import { DEFAULT_PAGE_SIZE, loadPageSizeFromStorage } from '@/lib/tablePageSize'
 import {
   getSystems,
@@ -10,7 +10,7 @@ import {
   type SystemSortBy,
   type SystemStatus,
 } from '@/lib/systems/systems'
-import { useHideDeletedStatus } from '@/composables/useHideDeletedStatus'
+import { useHideDeletedStatus } from '@/composables/common/useHideDeletedStatus'
 import { useLoginStore } from '@/stores/login'
 import { defineQuery, useQuery } from '@pinia/colada'
 import { useDebounceFn } from '@vueuse/core'
@@ -133,58 +133,17 @@ export const useSystems = defineQuery(() => {
     },
   )
 
-  // reset to first page when status filter changes
+  // back to the first page when a filter changes
   watch(
-    () => statusFilter.value,
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // reset to first page when product filter changes
-  watch(
-    () => productFilter.value,
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // reset to first page when version filter changes
-  watch(
-    () => versionFilter.value,
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // reset to first page when parent company filter changes
-  watch(
-    () => parentOrganizationFilter.value,
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // reset to first page when add-on filter changes
-  watch(
-    () => addonFilter.value,
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // reset to first page when favorite filter changes
-  watch(
-    () => favoritesOnly.value,
-    () => {
-      pageNum.value = 1
-    },
-  )
-
-  // watch the selected org ids by value (not the array reference): reset to the
-  // first page when the assigned company selection changes
-  watch(
-    () => organizationFilter.value.map((o) => o.id).join(','),
+    [
+      () => joinOptionIds(statusFilter.value),
+      () => joinOptionIds(productFilter.value),
+      () => joinOptionIds(versionFilter.value),
+      () => joinOptionIds(organizationFilter.value),
+      () => joinOptionIds(parentOrganizationFilter.value),
+      () => joinOptionIds(addonFilter.value),
+      () => favoritesOnly.value,
+    ],
     () => {
       pageNum.value = 1
     },
@@ -236,7 +195,6 @@ export const useSystems = defineQuery(() => {
     sortDescending,
     areDefaultFiltersApplied,
     resetFilters,
-    resetFavoriteFilter,
     resetStatusFilter,
   }
 })

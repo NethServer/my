@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { NeDropdownFilterV2, type NeDropdownFilterV2Option } from '@nethesis/vue-components'
 import { useI18n } from 'vue-i18n'
-import { useSystemFilter } from '@/composables/useSystemFilter'
+import { useSystemFilter } from '@/composables/systems/useSystemFilter'
 import { OPTIONS_PAGE_SIZE } from '@/lib/common'
 
 const {

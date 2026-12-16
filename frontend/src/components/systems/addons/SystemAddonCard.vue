@@ -28,7 +28,10 @@ import DataItem from '@/components/common/DataItem.vue'
 import SystemLogo from '@/components/systems/SystemLogo.vue'
 import CreatorOrganization from '@/components/organizations/CreatorOrganization.vue'
 import UserAvatar from '@/components/users/UserAvatar.vue'
-import { useSystemAddonActions, type AddonRowActions } from '@/composables/useSystemAddonActions'
+import {
+  useSystemAddonActions,
+  type AddonRowActions,
+} from '@/composables/systems/useSystemAddonActions'
 import {
   canOpenOrder,
   getOrderNumber,

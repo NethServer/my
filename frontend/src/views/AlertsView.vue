@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { NeHeading, NeTabs } from '@nethesis/vue-components'
 import { useI18n } from 'vue-i18n'
-import { useTabs } from '@/composables/useTabs'
+import { useTabs } from '@/composables/common/useTabs'
 import { canReadAlerts } from '@/lib/permissions'
 import ActiveAlertsPanel from '@/components/alerts/ActiveAlertsPanel.vue'
 import AlertNotificationsPanel from '@/components/alerts/AlertNotificationsPanel.vue'

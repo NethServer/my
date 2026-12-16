@@ -36,7 +36,7 @@ import {
 import RecipientScopeSelector from '@/components/alerts/RecipientScopeSelector.vue'
 import { useNotificationsStore } from '@/stores/notifications'
 import capitalize from 'lodash/capitalize'
-import { useScopeSummary } from '@/composables/useScopeSummary'
+import { useScopeSummary } from '@/composables/alerts/useScopeSummary'
 import { getBackendErrorMessage } from '@/lib/validation'
 
 const props = withDefaults(

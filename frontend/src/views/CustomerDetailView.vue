@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { NeBadgeV2, NeHeading, NeInlineNotification, NeSkeleton } from '@nethesis/vue-components'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
-import { useIsOwnCompany } from '@/composables/useIsOwnCompany'
+import { useIsOwnCompany } from '@/composables/organizations/useIsOwnCompany'
 import { useCustomerDetail } from '@/queries/organizations/customerDetail'
 import CustomerInfoCard from '@/components/customers/CustomerInfoCard.vue'
 import OrganizationContactsCard from '@/components/organizations/OrganizationContactsCard.vue'

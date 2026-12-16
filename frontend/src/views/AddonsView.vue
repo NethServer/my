@@ -7,7 +7,7 @@
 import { NeHeading, NeTabs } from '@nethesis/vue-components'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useTabs } from '@/composables/useTabs'
+import { useTabs } from '@/composables/common/useTabs'
 import AddonsCatalogPanel from '@/components/addons/AddonsCatalogPanel.vue'
 import AddonsReportPanel from '@/components/addons/AddonsReportPanel.vue'
 

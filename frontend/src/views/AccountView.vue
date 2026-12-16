@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { NeHeading, NeTabs } from '@nethesis/vue-components'
 import ImpersonationPanel from '@/components/account/impersonation/ImpersonationPanel.vue'
-import { useTabs } from '@/composables/useTabs'
+import { useTabs } from '@/composables/common/useTabs'
 import { useI18n } from 'vue-i18n'
 import GeneralPanel from '@/components/account/GeneralPanel.vue'
 import ApiKeysPanel from '@/components/account/apiKeys/ApiKeysPanel.vue'

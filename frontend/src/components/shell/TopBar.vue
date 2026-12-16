@@ -28,7 +28,7 @@ import router from '@/router'
 import UserAvatar from '../users/UserAvatar.vue'
 import ImpersonationBadge from './ImpersonationBadge.vue'
 import { getOrganizationIcon } from '@/lib/organizations/organizations'
-import { isKapaWidgetEnabled, openKapaWidget } from '@/composables/useKapaWidget'
+import { isKapaWidgetEnabled, openKapaWidget } from '@/composables/common/useKapaWidget'
 import AiSparkIcon from '@/components/common/AiSparkIcon.vue'
 
 const emit = defineEmits(['openSidebar'])

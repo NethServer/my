@@ -13,7 +13,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { NeButton, NeHeading, NeSkeleton } from '@nethesis/vue-components'
 import { computed } from 'vue'
 import UpdatingSpinner from '@/components/common/UpdatingSpinner.vue'
-import { useSystemAddonActions } from '@/composables/useSystemAddonActions'
+import { useSystemAddonActions } from '@/composables/systems/useSystemAddonActions'
 import type { SystemAddonRow } from '@/lib/addons/systemAddons'
 import SystemAddonSeats from './SystemAddonSeats.vue'
 

@@ -7,7 +7,7 @@
 import { NeCombobox } from '@nethesis/vue-components'
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, ref } from 'vue'
-import { useOrganizationFilter } from '@/composables/useOrganizationFilter'
+import { useOrganizationFilter } from '@/composables/organizations/useOrganizationFilter'
 
 const props = withDefaults(
   defineProps<{

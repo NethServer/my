@@ -3892,6 +3892,27 @@ components:
           nullable: true
           description: Soft delete timestamp (null if not deleted)
           example: null
+        certification:
+          type: string
+          enum: ["certified", "unofficial_image", "unofficial_repository", "other"]
+          description: |
+            Certification of the application, from the level its cluster reports
+            (`certification_level`) and the image it runs. `certified`: level 4 or 5.
+            `unofficial_image`: one of our products running another image than the one it is
+            released with. `unofficial_repository`: one of our products on its official image,
+            installed from another repository. `other`: any other application, whose level tells
+            who certified it.
+          example: "certified"
+        certification_level:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: |
+            NethServer 8 certification level the cluster reports for the application, from
+            `inventory_data.certification_level`: 1 not certified, 2 certified by the NethServer
+            community, 3 certified by Nethesis, 4 developed by Nethesis, 5 also supported by
+            Nethesis. 0 when unknown.
+          example: 5
         rebranding_enabled:
           type: boolean
           description: Whether rebranding is active for this application (direct or inherited)
@@ -4027,6 +4048,27 @@ components:
           nullable: true
           description: Last inventory collection timestamp
           example: "2025-07-21T10:25:00Z"
+        certification:
+          type: string
+          enum: ["certified", "unofficial_image", "unofficial_repository", "other"]
+          description: |
+            Certification of the application, from the level its cluster reports
+            (`certification_level`) and the image it runs. `certified`: level 4 or 5.
+            `unofficial_image`: one of our products running another image than the one it is
+            released with. `unofficial_repository`: one of our products on its official image,
+            installed from another repository. `other`: any other application, whose level tells
+            who certified it.
+          example: "certified"
+        certification_level:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: |
+            NethServer 8 certification level the cluster reports for the application, from
+            `inventory_data.certification_level`: 1 not certified, 2 certified by the NethServer
+            community, 3 certified by Nethesis, 4 developed by Nethesis, 5 also supported by
+            Nethesis. 0 when unknown.
+          example: 5
 
     ApplicationSystemSummary:
       type: object
@@ -5088,6 +5130,34 @@ components:
         type: array
         items:
           type: string
+      style: form
+      explode: true
+
+    AppCertificationFilterParam:
+      name: certification
+      in: query
+      description: "Keeps the applications of any of the given certifications: `certified` (level 4 or 5), `uncertified` (every other application, level 0 to 3, our products on another image or from another repository included). `all` keeps every application. Supports multiple values; omit for the certified ones."
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum: ["certified", "uncertified", "all"]
+        example: ["certified"]
+      style: form
+      explode: true
+
+    AppUserDomainFilterParam:
+      name: user_domain
+      in: query
+      description: "Keeps the applications bound to a user domain (`bound`) or to none (`unbound`), the same test the product license counts use. Supports multiple values; none or both keep every application."
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum: ["bound", "unbound"]
+        example: ["bound"]
       style: form
       explode: true
 
@@ -17879,6 +17949,8 @@ paths:
         - $ref: '#/components/parameters/IncludeHierarchyParam'
         - $ref: '#/components/parameters/ParentOrganizationFilterParam'
         - $ref: '#/components/parameters/AppStatusFilterParam'
+        - $ref: '#/components/parameters/AppCertificationFilterParam'
+        - $ref: '#/components/parameters/AppUserDomainFilterParam'
       responses:
         '200':
           description: Applications retrieved successfully
@@ -17902,6 +17974,8 @@ paths:
                           $ref: '#/components/schemas/ApplicationListItem'
                       pagination:
                         $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -18184,6 +18258,8 @@ paths:
         Systems and organizations dropdowns are populated by the dedicated
         `/api/systems` and `/api/organizations` endpoints, which support search
         and pagination.
+      parameters:
+        - $ref: '#/components/parameters/AppCertificationFilterParam'
       responses:
         '200':
           description: Application filters retrieved successfully
@@ -18242,6 +18318,8 @@ paths:
                     - application: "nethvoice"
                       name: "NethVoice"
                       versions: ["nethvoice:1.5.4", "nethvoice:1.5.3"]
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -18451,6 +18529,8 @@ paths:
         - $ref: '#/components/parameters/IncludeHierarchyParam'
         - $ref: '#/components/parameters/ParentOrganizationFilterParam'
         - $ref: '#/components/parameters/AppStatusFilterParam'
+        - $ref: '#/components/parameters/AppCertificationFilterParam'
+        - $ref: '#/components/parameters/AppUserDomainFilterParam'
       responses:
         '200':
           description: Export file generated successfully

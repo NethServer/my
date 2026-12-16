@@ -8,8 +8,8 @@ import { NeCheckbox, NeMultiselectCombobox, NeRadioSelection } from '@nethesis/v
 import type { NeMultiselectComboboxOption, RadioOption } from '@nethesis/vue-components'
 import { computed, reactive, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useOrganizationFilter } from '@/composables/useOrganizationFilter'
-import { useSystemFilter } from '@/composables/useSystemFilter'
+import { useOrganizationFilter } from '@/composables/organizations/useOrganizationFilter'
+import { useSystemFilter } from '@/composables/systems/useSystemFilter'
 import {
   getScopeOrganizationIds,
   isScopeManaged,

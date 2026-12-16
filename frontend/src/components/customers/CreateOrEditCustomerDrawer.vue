@@ -44,7 +44,7 @@ import { useLoginStore } from '@/stores/login'
 import { combinePhoneParts, countryCodeComboOptions, parsePhoneForForm } from '@/lib/phone'
 import CreatedOnBehalfOfCombobox from '@/components/organizations/CreatedOnBehalfOfCombobox.vue'
 import { isUserDistributor } from '@/lib/organizations/organizations'
-import { useHasAttributableOrganizations } from '@/composables/useOrganizationFilter'
+import { useHasAttributableOrganizations } from '@/composables/organizations/useOrganizationFilter'
 
 const { isShown = false, currentCustomer = undefined } = defineProps<{
   isShown: boolean
