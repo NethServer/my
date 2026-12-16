@@ -104,4 +104,4 @@ Technical documentation for developers and integrators:
 
 ## Version Information
 
-Current version: **1.0.0** (Pre-production)
+Current version: **1.1.0** (Pre-production)

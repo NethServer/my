@@ -104,4 +104,4 @@ Documentazione tecnica per sviluppatori e integratori:
 
 ## Informazioni Versione
 
-Versione corrente: **1.0.0** (Pre-produzione)
+Versione corrente: **1.1.0** (Pre-produzione)
