@@ -108,6 +108,15 @@
 
 @layer base {
   /*
+    Font Awesome icons are inline: the Tailwind CSS reset (svg { display: block }) wins over the
+    Font Awesome styles, which are in a lower layer, so the rule goes in this layer
+  */
+  .svg-inline--fa {
+    display: inline-block;
+    vertical-align: -0.125em;
+  }
+
+  /*
     Use cursor-pointer for buttons (behavior changed from Tailwind CSS v3)
     See: https://tailwindcss.com/docs/upgrade-guide#buttons-use-the-default-cursor
   */
@@ -166,12 +175,6 @@
 
   hr {
     @apply border-gray-200 dark:border-gray-700;
-  }
-}
-
-@layer fontawesome {
-  .svg-inline--fa {
-    @apply inline-block;
   }
 }
 
