@@ -15,6 +15,7 @@ import {
   NeSkeleton,
   NeTextArea,
   NeFormItemLabel,
+  NeTooltip,
 } from '@nethesis/vue-components'
 import OrganizationCombobox from '@/components/organizations/OrganizationCombobox.vue'
 import CreatedOnBehalfOfCombobox from '@/components/organizations/CreatedOnBehalfOfCombobox.vue'
@@ -24,6 +25,7 @@ import {
   CreateSystemSchema,
   EditSystemSchema,
   getDefaultUiUrl,
+  getProductName,
   getSystemTransferPreview,
   postSystem,
   putSystem,
@@ -198,6 +200,13 @@ const fieldRefs: Record<string, Readonly<ShallowRef<HTMLInputElement | null>>> =
 // before the first inventory there is no default to fall back on
 const defaultUiUrl = computed(() => getDefaultUiUrl(currentSystem?.type, currentSystem?.fqdn))
 const isUiUrlShown = computed(() => !!currentSystem?.id && !!defaultUiUrl.value)
+// the field shows only once the product is known, so the open button on the
+// system page has the product in its label
+const openSystemLabel = computed(() =>
+  currentSystem?.type
+    ? t('system_detail.open_product', { product: getProductName(currentSystem.type) })
+    : t('system_detail.open_system'),
+)
 
 const saving = computed(() => {
   return createSystemLoading.value || editSystemLoading.value
@@ -426,7 +435,8 @@ function copySecretAndCloseDrawer() {
             :optional="true"
             :optional-label="t('common.optional')"
           />
-          <!-- web interface address: empty means the default one -->
+          <!-- web interface address: empty means the addresses from the inventory,
+               several on a NethSecurity with a public IP or more WANs -->
           <NeTextInput
             v-if="isUiUrlShown"
             ref="uiUrlRef"
@@ -434,12 +444,27 @@ function copySecretAndCloseDrawer() {
             @blur="uiUrl = uiUrl.trim()"
             type="url"
             :label="$t('systems.ui_url')"
-            :helper-text="$t('systems.ui_url_helper', { url: defaultUiUrl })"
+            :helper-text="
+              $t(
+                currentSystem?.type === 'nsec'
+                  ? 'systems.ui_url_helper_addresses'
+                  : 'systems.ui_url_helper',
+                { url: defaultUiUrl },
+              )
+            "
             :disabled="saving"
             :invalid-message="validationIssues.ui_url?.[0] ? $t(validationIssues.ui_url[0]) : ''"
             :optional="true"
             :optional-label="t('common.optional')"
-          />
+          >
+            <template #tooltip>
+              <NeTooltip>
+                <template #content>{{
+                  $t('systems.ui_url_tooltip', { button: openSystemLabel })
+                }}</template>
+              </NeTooltip>
+            </template>
+          </NeTextInput>
           <!-- created on behalf of (owner/distributor only, on create) -->
           <CreatedOnBehalfOfCombobox
             v-if="!currentSystem && canSetCreatedByOrganization && hasAttributableOrganizations"

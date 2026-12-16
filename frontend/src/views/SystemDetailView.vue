@@ -198,6 +198,62 @@ const addressItems = computed((): NeSplitButtonItem[] => {
   }))
 })
 
+// The hint before the open button: the state of the address, when there is
+// one to tell, then where the button takes the address from. The second part
+// shows at all times, so that users learn the Web interface URL of the edit
+// drawer changes what the button opens
+const openSystemHintStatus = computed(() => {
+  if (isOpenSystemDisabled.value) {
+    return t('system_detail.system_address_unknown')
+  }
+  if (isNotReachableWarningShown.value) {
+    return t('system_detail.system_not_reachable')
+  }
+  return ''
+})
+
+// where the button takes the address from, before the sentence on the field
+const openSystemHintSource = computed(() => {
+  if (isOpenSystemDisabled.value || systemDetail.value.data?.ui_url) {
+    return ''
+  }
+  return uiAddresses.value.length > 1
+    ? t('system_detail.open_system_inventory_addresses')
+    : t('system_detail.open_system_inventory_address')
+})
+
+// the sentence on the Web interface URL, with the action that opens the drawer
+const openSystemHintUiUrlKey = computed(() => {
+  // no address yet: the field is not offered in the edit drawer until the
+  // product is known
+  if (isOpenSystemDisabled.value) {
+    return 'system_detail.system_address_unknown_ui_url'
+  }
+  const isCustomUrl = !!systemDetail.value.data?.ui_url
+  if (canEditSystemUiUrl.value) {
+    return isCustomUrl
+      ? 'system_detail.open_system_custom_url'
+      : 'system_detail.open_system_set_ui_url'
+  }
+  return isCustomUrl
+    ? 'system_detail.open_system_custom_url_read_only'
+    : 'system_detail.open_system_set_ui_url_read_only'
+})
+
+// the sentences before the one on the field, with the space that separates
+// them from it: the template would drop a trailing space
+const openSystemHintPrefix = computed(() => {
+  const prefix = [openSystemHintStatus.value, openSystemHintSource.value].filter(Boolean).join(' ')
+  return prefix ? `${prefix} ` : ''
+})
+
+// the whole hint as plain text, the name of the icon button
+const openSystemHint = computed(
+  () =>
+    openSystemHintPrefix.value +
+    t(openSystemHintUiUrlKey.value, { editSystem: t('systems.edit_system') }),
+)
+
 const openSystem = (key: string | undefined) => {
   const target = findAddress(key)?.url || currentUrl.value
   if (target) {
@@ -255,7 +311,7 @@ const openSystem = (key: string | undefined) => {
         </NeBadgeV2>
       </div>
       <div class="flex shrink-0 items-center gap-2">
-        <!-- open system button. A reason or a warning sits on the icon before
+        <!-- open system button. The hint, always shown, sits on the icon before
              it, not on the button: a disabled button takes no focus, so its own
              tooltip would be out of reach of the keyboard. The text is also the
              name of the icon button, so the tooltip does not describe it a
@@ -264,7 +320,6 @@ const openSystem = (key: string | undefined) => {
           {{ $t('system_detail.checking_reachability') }}
         </span>
         <NeTooltip
-          v-if="isOpenSystemDisabled"
           class="flex"
           placement="left"
           trigger-event="mouseenter focus"
@@ -277,42 +332,18 @@ const openSystem = (key: string | undefined) => {
                 class="size-4 text-indigo-500 dark:text-indigo-300"
                 aria-hidden="true"
               />
-              <span class="sr-only">{{ $t('system_detail.system_address_unknown') }}</span>
-            </button>
-          </template>
-          <template #content>{{ $t('system_detail.system_address_unknown') }}</template>
-        </NeTooltip>
-        <NeTooltip
-          v-else-if="isNotReachableWarningShown"
-          class="flex"
-          placement="left"
-          trigger-event="mouseenter focus"
-          :tippy-props="{ aria: { content: null } }"
-        >
-          <template #trigger>
-            <button type="button" class="inline-flex">
-              <FontAwesomeIcon
-                :icon="faCircleInfo"
-                class="size-4 text-indigo-500 dark:text-indigo-300"
-                aria-hidden="true"
-              />
-              <span class="sr-only">{{ $t('system_detail.system_not_reachable') }}</span>
+              <span class="sr-only">{{ openSystemHint }}</span>
             </button>
           </template>
           <template #content>
-            <p id="system-not-reachable-hint">
-              {{ $t('system_detail.system_not_reachable') }}
-              <i18n-t
-                v-if="canEditSystemUiUrl"
-                keypath="system_detail.system_not_reachable_edit"
-                tag="span"
-                scope="global"
-              >
-                <!-- described by the whole hint, which the icon button names
-                     only in part -->
+            <p id="open-system-hint">
+              {{ openSystemHintPrefix }}
+              <i18n-t :keypath="openSystemHintUiUrlKey" tag="span" scope="global">
+                <!-- described by the whole hint, as its own text names only
+                     the drawer -->
                 <template #editSystem>
                   <TooltipActionButton
-                    aria-describedby="system-not-reachable-hint"
+                    aria-describedby="open-system-hint"
                     @click="isEditSystemDrawerShown = true"
                   >
                     {{ $t('systems.edit_system') }}
