@@ -347,7 +347,12 @@ function copySecretAndCloseDrawer() {
   >
     <form @submit.prevent>
       <div class="space-y-6">
-        <NeStepper :current-step="stepNumber" :total-steps="2" :step-label="t('ne_stepper.step')" />
+        <NeStepper
+          v-if="!currentSystem"
+          :current-step="stepNumber"
+          :total-steps="2"
+          :step-label="t('ne_stepper.step')"
+        />
         <template v-if="step === 'create'">
           <!-- name -->
           <NeTextInput
