@@ -889,7 +889,7 @@
     "ui_url": "Web interface URL",
     "ui_url_helper": "Leave empty to use the address from the inventory, {url}",
     "ui_url_helper_addresses": "Leave empty to use the addresses from the inventory, such as {url}",
-    "ui_url_tooltip": "The address that the {button} button opens, on the system page. Set it if the system answers at an address that is not in its inventory, such as behind a reverse proxy: the button then opens only this address.",
+    "ui_url_tooltip": "The address that the '{button}' button opens, on the system page. Set it if the system answers at an address that is not in its inventory, such as behind a reverse proxy: the button then opens only this address.",
     "ui_url_invalid": "Enter an address that starts with https:// or http://",
     "system_deleted_description": "System {name} has been deleted",
     "system_destroyed_description": "System {name} has been destroyed",

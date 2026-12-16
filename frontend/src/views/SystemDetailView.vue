@@ -240,15 +240,18 @@ const openSystemHintUiUrlKey = computed(() => {
     : 'system_detail.open_system_set_ui_url_read_only'
 })
 
+// the sentences before the one on the field, with the space that separates
+// them from it: the template would drop a trailing space
+const openSystemHintPrefix = computed(() => {
+  const prefix = [openSystemHintStatus.value, openSystemHintSource.value].filter(Boolean).join(' ')
+  return prefix ? `${prefix} ` : ''
+})
+
 // the whole hint as plain text, the name of the icon button
-const openSystemHint = computed(() =>
-  [
-    openSystemHintStatus.value,
-    openSystemHintSource.value,
+const openSystemHint = computed(
+  () =>
+    openSystemHintPrefix.value +
     t(openSystemHintUiUrlKey.value, { editSystem: t('systems.edit_system') }),
-  ]
-    .filter(Boolean)
-    .join(' '),
 )
 
 const openSystem = (key: string | undefined) => {
@@ -334,8 +337,7 @@ const openSystem = (key: string | undefined) => {
           </template>
           <template #content>
             <p id="open-system-hint">
-              <template v-if="openSystemHintStatus">{{ openSystemHintStatus }} </template>
-              <template v-if="openSystemHintSource">{{ openSystemHintSource }} </template>
+              {{ openSystemHintPrefix }}
               <i18n-t :keypath="openSystemHintUiUrlKey" tag="span" scope="global">
                 <!-- described by the whole hint, as its own text names only
                      the drawer -->

@@ -807,7 +807,7 @@
     "ui_url": "URL dell'interfaccia web",
     "ui_url_helper": "Lascia vuoto per usare l'indirizzo dell'inventario, {url}",
     "ui_url_helper_addresses": "Lascia vuoto per usare gli indirizzi dell'inventario, ad esempio {url}",
-    "ui_url_tooltip": "L'indirizzo che apre il pulsante {button}, nella pagina del sistema. Impostalo se il sistema risponde a un indirizzo che non è nel suo inventario, ad esempio dietro un reverse proxy: il pulsante aprirà solo questo indirizzo.",
+    "ui_url_tooltip": "L'indirizzo che apre il pulsante '{button}', nella pagina del sistema. Impostalo se il sistema risponde a un indirizzo che non è nel suo inventario, ad esempio dietro un reverse proxy: il pulsante aprirà solo questo indirizzo.",
     "ui_url_invalid": "Inserisci un indirizzo che inizia con https:// o http://",
     "system_deleted_description": "Il sistema {name} è stato eliminato",
     "system_destroyed_description": "Il sistema {name} è stato distrutto",
