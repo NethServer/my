@@ -571,7 +571,8 @@ func (e *PullEngine) classifyUser(logtoUser map[string]interface{}, userID, owne
 		return orgs, false, nil
 	}
 	if ownerRoleID == "" {
-		return orgs, holdsOwnerUserRole(nil, ownerRoleID), nil
+		// No Owner user role to tell members apart: see holdsOwnerUserRole.
+		return orgs, true, nil
 	}
 	roleIDs, err := e.client.GetUserRoles(userID)
 	if err != nil {
