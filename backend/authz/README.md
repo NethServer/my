@@ -20,6 +20,19 @@ Useful flags: `--layer=gate|scope|apps|special|lifecycle`, `--filter=<substring>
 `--personas=d1r1-admin,owner`, `--verbose`, `--idp-probe`, `--report=<path>`,
 `--mimir-url=<url>` (lifecycle routing checks, default `http://localhost:9009`).
 
+`provision --adopt` takes over fixture orgs and users an earlier provision left
+in the tenant instead of creating them, and brings them in line with
+`fixture.yml` first. Of the orgs carrying a fixture name, it adopts the newest
+under the parent `fixture.yml` gives it and destroys the others: copies under
+another parent, and the stale ones an older, soft-deleting teardown left in
+Logto. A user in another organization is destroyed and created again, one with
+other roles gets its fixture role, a suspended one is reactivated, and every
+adopted user gets a new password. The browser suite's CI job relies on it, since
+its registry does not survive the runner and recreating the personas each run
+spends Logto monthly active users (see `frontend/e2e/README.md`). It is opt-in
+because the reset passwords lock out any other registry holding those users,
+and the destroyed copies are gone for good.
+
 It refuses to run against anything but a local backend. It creates organizations
 and users and fires destructive verbs, so pointing it at QA or production would
 pollute real data. `--i-know-this-is-not-local` overrides, deliberately verbose.

@@ -18,6 +18,16 @@ import (
 // created_by, because that is what places them in the right branch of the
 // hierarchy — creating everything as the owner would produce a flat tree and the
 // scope layer would prove nothing.
+//
+// With --adopt, an org or user missing from the registry is first looked up in
+// the tenant and taken over when an earlier provision left it there. CI needs
+// this: its registry dies with the runner, and recreating the personas on every
+// run gives Logto new user ids each time, every one a monthly active user, which
+// a dev tenant caps. An adopted user gets a fresh password, since the one that
+// was set on it went with the old registry, and whatever no longer matches
+// fixture.yml is fixed, since nobody is there to clean up in CI. Opt-in because
+// adopting resets the passwords of accounts some other registry may still be
+// using, and destroys the copies it does not take over.
 
 type provisioner struct {
 	spec       *AuthzSpec
@@ -73,6 +83,130 @@ func (p *provisioner) resolveOrgID(orgKey string) (string, error) {
 	return org.LogtoID, nil
 }
 
+// adoptOrg returns the Logto id of a fixture org an earlier provision left in
+// the tenant, or "" when there is none. The org must sit under the parent the
+// fixture gives it: one of the same name elsewhere in the tree would have the
+// scope layer prove the wrong hierarchy. Every other copy of the name is
+// destroyed, so that the fixture heals itself in CI, where nobody is there to
+// clean up: copies under another parent (fixture.yml moved the org) and the
+// stale ones the soft-deleting teardown of earlier versions left in Logto,
+// which `sync pull` brings back to life.
+func (p *provisioner) adoptOrg(fo FixtureOrg, regKey string) (string, error) {
+	if p.spec.Fixture.Prefix == "" {
+		return "", fmt.Errorf("--adopt needs a fixture prefix: it destroys stale copies by name")
+	}
+	owner, err := p.clientFor("owner")
+	if err != nil {
+		return "", err
+	}
+	matches, err := owner.FindOrgsByName(fo.Type, regKey)
+	if err != nil {
+		return "", fmt.Errorf("look up org %s: %w", regKey, err)
+	}
+	parent, err := p.resolveOrgID("owner")
+	if err != nil {
+		return "", err
+	}
+	if fo.CreatedBy != "" && fo.CreatedBy != "owner" {
+		parent = p.reg.Users[fixtureRegKey(p.spec.Fixture.Prefix, fo.CreatedBy)].OrgID
+	}
+	keep := pickOrgToAdopt(matches, parent)
+	for i, m := range matches {
+		if i == keep {
+			continue
+		}
+		if err := owner.DestroyOrg(fo.Type, m.LogtoID); err != nil {
+			return "", fmt.Errorf("destroy stale copy %s of org %s: %w", m.LogtoID, regKey, err)
+		}
+		fmt.Printf("  org    %-26s %-12s %-17s %s (under %s)\n", regKey, fo.Type, "stale, destroyed", m.LogtoID, m.CreatedBy)
+	}
+	if keep < 0 {
+		return "", nil
+	}
+	return matches[keep].LogtoID, nil
+}
+
+// pickOrgToAdopt returns the index of the newest match under parent, or -1.
+// The newest is the one most likely to still hold the personas.
+func pickOrgToAdopt(matches []OrgMatch, parent string) int {
+	keep := -1
+	for i, m := range matches {
+		if m.CreatedBy != parent {
+			continue
+		}
+		if keep < 0 || parseTime(m.CreatedAt).After(parseTime(matches[keep].CreatedAt)) {
+			keep = i
+		}
+	}
+	return keep
+}
+
+// parseTime reads an RFC 3339 time, the zero time when it cannot: string
+// comparison would misorder fractional seconds of different length.
+func parseTime(v string) time.Time {
+	t, _ := time.Parse(time.RFC3339Nano, v)
+	return t
+}
+
+// adoptUser returns the Logto id of a fixture user an earlier provision left in
+// the tenant, or "" when there is none, after bringing it in line with
+// fixture.yml: the suite asserts on what the fixture says, not on what the
+// tenant happens to hold. A user in another organization is destroyed, to be
+// created again where it belongs; one with other roles gets the fixture role;
+// a suspended one is reactivated. It returns what it changed, for the log.
+func (p *provisioner) adoptUser(regKey, email, orgID, role, roleID string) (string, []string, error) {
+	owner, err := p.clientFor("owner")
+	if err != nil {
+		return "", nil, err
+	}
+	userID, err := owner.FindUserByEmail(email)
+	if err != nil {
+		return "", nil, fmt.Errorf("look up user %s: %w", regKey, err)
+	}
+	if userID == "" {
+		return "", nil, nil
+	}
+	st, err := owner.GetUserState(userID)
+	if err != nil {
+		return "", nil, fmt.Errorf("look up user %s: %w", regKey, err)
+	}
+	fix := userFixes(st, orgID, role)
+	if fix.wrongOrg {
+		if err := owner.DestroyUser(userID); err != nil {
+			return "", nil, fmt.Errorf("destroy user %s (%s) in organization %s: %w", regKey, userID, st.OrgID, err)
+		}
+		fmt.Printf("  user   %-26s %-12s %-7s %s (was in %s)\n", regKey, role, "destroyed", userID, st.OrgID)
+		return "", nil, nil
+	}
+	var done []string
+	if fix.roles {
+		if err := owner.SetUserRoles(userID, []string{roleID}); err != nil {
+			return "", nil, fmt.Errorf("user %s: %w", regKey, err)
+		}
+		done = append(done, fmt.Sprintf("roles %v -> [%s]", st.Roles, role))
+	}
+	if fix.reactivate {
+		if err := owner.ReactivateUser(userID); err != nil {
+			return "", nil, fmt.Errorf("user %s: %w", regKey, err)
+		}
+		done = append(done, "reactivated")
+	}
+	return userID, done, nil
+}
+
+// userDrift is what keeps an existing user from being adopted as it is.
+type userDrift struct {
+	wrongOrg, roles, reactivate bool
+}
+
+func userFixes(st *UserState, orgID, role string) userDrift {
+	return userDrift{
+		wrongOrg:   st.OrgID != orgID,
+		roles:      len(st.Roles) != 1 || st.Roles[0] != role,
+		reactivate: st.Suspended,
+	}
+}
+
 // authzProvision walks the fixture until nothing is left to create. A reseller
 // must be created by a user of its distributor, and that user must exist first,
 // so orgs and users cannot be provisioned in two separate passes. Rather than
@@ -85,6 +219,7 @@ func authzProvision(dir string, reg *Registry, flags map[string]string) error {
 	}
 	p := newProvisioner(spec, reg)
 	prefix := spec.Fixture.Prefix
+	adopt := flags["adopt"] == "true"
 
 	orgReady := func(orgKey string) bool {
 		if orgKey == "owner" {
@@ -128,8 +263,12 @@ func authzProvision(dir string, reg *Registry, flags map[string]string) error {
 	if err := reg.Save(); err != nil {
 		return err
 	}
-	fmt.Printf("To create: %d org(s), %d user(s), %d system(s)\n\n",
-		len(todoOrgs), len(todoUsers), len(todoSystems))
+	verb := "create"
+	if adopt {
+		verb = "adopt or create"
+	}
+	fmt.Printf("To %s: %d org(s), %d user(s), %d system(s)\n\n",
+		verb, len(todoOrgs), len(todoUsers), len(todoSystems))
 
 	for progress := true; progress; {
 		progress = false
@@ -139,25 +278,35 @@ func authzProvision(dir string, reg *Registry, flags map[string]string) error {
 				continue
 			}
 			regKey := fixtureRegKey(prefix, fo.Key)
-			client, err := p.clientFor(fo.CreatedBy)
-			if err != nil {
-				return err
+			var logtoID string
+			if adopt {
+				if logtoID, err = p.adoptOrg(fo, regKey); err != nil {
+					return err
+				}
 			}
-			vat := fo.VAT
-			if vat == "" {
-				vat = syntheticVAT(i)
-			}
-			customData := map[string]interface{}{
-				"vat":   vat,
-				"notes": "authz suite fixture — safe to delete",
-			}
-			var portals []string
-			if fo.Type == "distributor" {
-				portals = fixturePortals(fo)
-			}
-			logtoID, err := client.CreateOrg(fo.Type, regKey, "authz suite fixture", customData, portals)
-			if err != nil {
-				return fmt.Errorf("create org %s: %w", regKey, err)
+			how := "adopted"
+			if logtoID == "" {
+				client, err := p.clientFor(fo.CreatedBy)
+				if err != nil {
+					return err
+				}
+				vat := fo.VAT
+				if vat == "" {
+					vat = syntheticVAT(i)
+				}
+				customData := map[string]interface{}{
+					"vat":   vat,
+					"notes": "authz suite fixture — safe to delete",
+				}
+				var portals []string
+				if fo.Type == "distributor" {
+					portals = fixturePortals(fo)
+				}
+				logtoID, err = client.CreateOrg(fo.Type, regKey, "authz suite fixture", customData, portals)
+				if err != nil {
+					return fmt.Errorf("create org %s: %w", regKey, err)
+				}
+				how = "by " + defaultAs(fo.CreatedBy)
 			}
 			reg.Orgs[regKey] = Org{Type: fo.Type, LogtoID: logtoID, Name: regKey, CreatedAt: time.Now().UTC()}
 			if err := reg.Save(); err != nil {
@@ -165,7 +314,7 @@ func authzProvision(dir string, reg *Registry, flags map[string]string) error {
 			}
 			delete(todoOrgs, fo.Key)
 			progress = true
-			fmt.Printf("  org    %-26s %-12s by %-14s %s\n", regKey, fo.Type, defaultAs(fo.CreatedBy), logtoID)
+			fmt.Printf("  org    %-26s %-12s %-17s %s\n", regKey, fo.Type, how, logtoID)
 		}
 
 		// Distributor portal lists must match the spec on fixtures that already
@@ -205,6 +354,7 @@ func authzProvision(dir string, reg *Registry, flags map[string]string) error {
 			if err != nil {
 				return err
 			}
+			email := renderEmail(spec.Fixture.EmailTemplate, fu.Key)
 			roles, err := client.GetRoles()
 			if err != nil {
 				return err
@@ -213,17 +363,30 @@ func authzProvision(dir string, reg *Registry, flags map[string]string) error {
 			if !ok {
 				return fmt.Errorf("user %s: role %q not exposed by GET /roles", regKey, fu.Role)
 			}
+			var userID string
+			how := "adopted"
+			if adopt {
+				var fixed []string
+				if userID, fixed, err = p.adoptUser(regKey, email, orgID, fu.Role, roleID); err != nil {
+					return err
+				}
+				if len(fixed) > 0 {
+					how = "adopted, " + strings.Join(fixed, ", ")
+				}
+			}
+			if userID == "" {
+				userID, err = client.CreateUser(email, "authz "+fu.Key, "", orgID, []string{roleID})
+				if err != nil {
+					return fmt.Errorf("create user %s: %w", regKey, err)
+				}
+				how = "created"
+			}
 			pw, err := generatePassword()
 			if err != nil {
 				return err
 			}
-			email := renderEmail(spec.Fixture.EmailTemplate, fu.Key)
-			userID, err := client.CreateUser(email, "authz "+fu.Key, "", orgID, []string{roleID})
-			if err != nil {
-				return fmt.Errorf("create user %s: %w", regKey, err)
-			}
 			if err := client.ResetPassword(userID, pw); err != nil {
-				return fmt.Errorf("user %s created (%s) but password reset failed: %w", regKey, userID, err)
+				return fmt.Errorf("user %s %s (%s) but password reset failed: %w", regKey, how, userID, err)
 			}
 			orgRole, orgName := "owner", "owner"
 			if fu.Org != "owner" {
@@ -240,7 +403,7 @@ func authzProvision(dir string, reg *Registry, flags map[string]string) error {
 			}
 			delete(todoUsers, fu.Key)
 			progress = true
-			fmt.Printf("  user   %-26s %-12s in %s\n", regKey, fu.Role, orgName)
+			fmt.Printf("  user   %-26s %-12s %-7s in %s\n", regKey, fu.Role, how, orgName)
 		}
 
 		for _, fs := range spec.Fixture.Systems {
@@ -302,8 +465,9 @@ func keysOf(m map[string]bool) []string {
 }
 
 // authzTeardown removes the fixture in reverse dependency order. Users and
-// systems are destroyed rather than soft-deleted so a later provision can reuse
-// the same email addresses; pass --soft to keep them recoverable.
+// orgs are destroyed rather than soft-deleted: a later provision can reuse the
+// same email addresses, and no organization is left in Logto for `sync pull` to
+// bring back; pass --soft to keep them recoverable.
 func authzTeardown(dir string, reg *Registry, flags map[string]string) error {
 	spec, err := loadAuthzSpec(dir)
 	if err != nil {
@@ -369,7 +533,13 @@ func authzTeardown(dir string, reg *Registry, flags map[string]string) error {
 		if !ok {
 			continue
 		}
-		if err := client.DeleteOrg(fo.Type, o.LogtoID); err != nil {
+		var err error
+		if hard {
+			err = client.DestroyOrg(fo.Type, o.LogtoID)
+		} else {
+			err = client.DeleteOrg(fo.Type, o.LogtoID)
+		}
+		if err != nil {
 			fmt.Printf("  %-28s FAILED: %v\n", regKey, err)
 			continue
 		}

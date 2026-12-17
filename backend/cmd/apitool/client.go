@@ -441,6 +441,84 @@ func (c *Client) SetDistributorThirdPartyApps(logtoID string, apps []string) err
 	return nil
 }
 
+// OrgMatch is an organization found by name, with the parent organization its
+// custom_data.createdBy places it under.
+type OrgMatch struct {
+	LogtoID   string
+	CreatedBy string
+	CreatedAt string
+}
+
+// FindOrgsByName returns the live organizations of a type named exactly name,
+// every page of them. The list endpoint's search matches substrings, so the
+// exact comparison is made here.
+func (c *Client) FindOrgsByName(orgType, name string) ([]OrgMatch, error) {
+	if !validOrgType(orgType) {
+		return nil, fmt.Errorf("invalid org type: %s", orgType)
+	}
+	var out []OrgMatch
+	for page := 1; ; page++ {
+		r, err := c.api("GET", fmt.Sprintf("/%ss?search=%s&page_size=100&page=%d", orgType, url.QueryEscape(name), page), nil)
+		if err != nil {
+			return nil, err
+		}
+		if r.status >= 400 {
+			return nil, fmt.Errorf("list %ss failed (%d): %s", orgType, r.status, r.body)
+		}
+		var resp struct {
+			Data map[string]json.RawMessage `json:"data"`
+		}
+		if err := json.Unmarshal(r.body, &resp); err != nil {
+			return nil, fmt.Errorf("parse list response: %w", err)
+		}
+		var orgs []struct {
+			LogtoID    *string                `json:"logto_id"`
+			Name       string                 `json:"name"`
+			CustomData map[string]interface{} `json:"custom_data"`
+			CreatedAt  string                 `json:"created_at"`
+			DeletedAt  *string                `json:"deleted_at"`
+		}
+		if raw, ok := resp.Data[orgType+"s"]; ok {
+			if err := json.Unmarshal(raw, &orgs); err != nil {
+				return nil, fmt.Errorf("parse %ss: %w", orgType, err)
+			}
+		}
+		for _, o := range orgs {
+			if o.Name != name || o.LogtoID == nil || *o.LogtoID == "" || o.DeletedAt != nil {
+				continue
+			}
+			createdBy, _ := o.CustomData["createdBy"].(string)
+			out = append(out, OrgMatch{LogtoID: *o.LogtoID, CreatedBy: createdBy, CreatedAt: o.CreatedAt})
+		}
+		var pagination struct {
+			HasNext bool `json:"has_next"`
+		}
+		if raw, ok := resp.Data["pagination"]; ok {
+			_ = json.Unmarshal(raw, &pagination)
+		}
+		if !pagination.HasNext {
+			return out, nil
+		}
+	}
+}
+
+// DestroyOrg permanently deletes a distributor/reseller/customer and its whole
+// hierarchy, in Logto too (requires destroy:<type>s). A soft delete would leave
+// the Logto organization behind.
+func (c *Client) DestroyOrg(orgType, logtoID string) error {
+	if !validOrgType(orgType) {
+		return fmt.Errorf("invalid org type: %s", orgType)
+	}
+	r, err := c.api("DELETE", "/"+orgType+"s/"+logtoID+"/destroy", nil)
+	if err != nil {
+		return err
+	}
+	if r.status >= 400 && r.status != 404 {
+		return fmt.Errorf("destroy %s failed (%d): %s", orgType, r.status, r.body)
+	}
+	return nil
+}
+
 // CreateOrg creates a distributor/reseller/customer; returns its logto_id.
 // thirdPartyApps, when non-nil, is sent as the distributor portal list.
 func (c *Client) CreateOrg(orgType, name, description string, customData map[string]interface{}, thirdPartyApps ...[]string) (string, error) {
@@ -824,6 +902,100 @@ func (c *Client) GetUserRoles(logtoID string) ([]string, error) {
 		out = append(out, role.Name)
 	}
 	return out, nil
+}
+
+// FindUserByEmail returns the logto_id of the live user with that email in
+// any organization the caller can see, or "" when there is none.
+func (c *Client) FindUserByEmail(email string) (string, error) {
+	r, err := c.api("GET", "/users?search="+url.QueryEscape(email)+"&page_size=100", nil)
+	if err != nil {
+		return "", err
+	}
+	if r.status >= 400 {
+		return "", fmt.Errorf("list users failed (%d): %s", r.status, r.body)
+	}
+	var resp struct {
+		Data struct {
+			Users []struct {
+				Email   string  `json:"email"`
+				LogtoID *string `json:"logto_id"`
+			} `json:"users"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(r.body, &resp); err != nil {
+		return "", fmt.Errorf("parse list response: %w", err)
+	}
+	for _, u := range resp.Data.Users {
+		if strings.EqualFold(u.Email, email) && u.LogtoID != nil && *u.LogtoID != "" {
+			return *u.LogtoID, nil
+		}
+	}
+	return "", nil
+}
+
+// UserState is what a fixture user is checked against before it is adopted.
+type UserState struct {
+	OrgID     string
+	Roles     []string
+	Suspended bool
+}
+
+// GetUserState reads a user's organization, technical role names and
+// suspension from the single-user endpoint, the only one that hydrates roles.
+func (c *Client) GetUserState(logtoID string) (*UserState, error) {
+	r, err := c.api("GET", "/users/"+logtoID, nil)
+	if err != nil {
+		return nil, err
+	}
+	if r.status >= 400 {
+		return nil, fmt.Errorf("get user %s failed (%d): %s", logtoID, r.status, r.body)
+	}
+	var resp struct {
+		Data struct {
+			Organization *struct {
+				LogtoID string `json:"logto_id"`
+			} `json:"organization"`
+			Roles []struct {
+				Name string `json:"name"`
+			} `json:"roles"`
+			SuspendedAt *string `json:"suspended_at"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(r.body, &resp); err != nil {
+		return nil, fmt.Errorf("parse user %s: %w", logtoID, err)
+	}
+	st := &UserState{Suspended: resp.Data.SuspendedAt != nil}
+	if resp.Data.Organization != nil {
+		st.OrgID = resp.Data.Organization.LogtoID
+	}
+	for _, role := range resp.Data.Roles {
+		st.Roles = append(st.Roles, role.Name)
+	}
+	return st, nil
+}
+
+// SetUserRoles replaces a user's technical roles.
+func (c *Client) SetUserRoles(logtoID string, roleIDs []string) error {
+	r, err := c.api("PUT", "/users/"+logtoID, map[string]interface{}{"user_role_ids": roleIDs})
+	if err != nil {
+		return err
+	}
+	if r.status >= 400 {
+		return fmt.Errorf("update roles of %s failed (%d): %s", logtoID, r.status, r.body)
+	}
+	return nil
+}
+
+// ReactivateUser lifts a user's suspension.
+func (c *Client) ReactivateUser(logtoID string) error {
+	r, err := c.api("PATCH", "/users/"+logtoID+"/reactivate", nil)
+	if err != nil {
+		return err
+	}
+	if r.status >= 400 {
+		return fmt.Errorf("reactivate %s failed (%d): %s", logtoID, r.status, r.body)
+	}
+	return nil
 }
 
 func b64url(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
