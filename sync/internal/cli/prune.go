@@ -14,12 +14,14 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	_ "github.com/lib/pq"
 	"github.com/spf13/cobra"
 
 	"github.com/nethesis/my/sync/internal/client"
+	"github.com/nethesis/my/sync/internal/constants"
 	"github.com/nethesis/my/sync/internal/logger"
 )
 
@@ -103,6 +105,21 @@ func runPrune(cmd *cobra.Command, args []string) error {
 
 	logger.Info("Found %d organizations and %d users", len(orgs), len(users))
 
+	// --keep-owner also keeps a bootstrap owner seeded with another username:
+	// it holds the Owner user role.
+	var ownerRoleID string
+	if pruneKeepOwner {
+		roles, err := logtoClient.GetRoles()
+		if err != nil {
+			return fmt.Errorf("failed to get user roles: %w", err)
+		}
+		for _, role := range roles {
+			if role.Name == constants.OwnerUserRoleName {
+				ownerRoleID = role.ID
+			}
+		}
+	}
+
 	var deletedOrgs, skippedOrgs int
 	var deletedUsers, skippedUsers int
 	var ownerOrgDeleted, ownerUserDeleted bool
@@ -167,11 +184,22 @@ func runPrune(cmd *cobra.Command, args []string) error {
 		username, _ := user["username"].(string)
 		userID, _ := user["id"].(string)
 
-		if username == "owner" {
-			if pruneKeepOwner {
-				logger.Info("⊘ Kept owner user (ID: %s)", userID)
+		if pruneKeepOwner {
+			keep, err := isBootstrapOwner(logtoClient, username, userID, ownerRoleID)
+			if err != nil {
+				logger.Error("Kept user %s, its roles could not be read: %v", username, err)
 				skippedUsers++
-			} else if dryRun {
+				continue
+			}
+			if keep {
+				logger.Info("⊘ Kept owner user: %s (ID: %s)", username, userID)
+				skippedUsers++
+				continue
+			}
+		}
+
+		if username == constants.OwnerUsername {
+			if dryRun {
 				logger.Info("Would ask to delete owner user: %s (ID: %s)", username, userID)
 				skippedUsers++
 			} else if pruneForce {
@@ -245,6 +273,22 @@ func runPrune(cmd *cobra.Command, args []string) error {
 
 	logger.Info("Prune operation completed successfully")
 	return nil
+}
+
+// isBootstrapOwner is true for the user `sync init` seeds: username owner, or
+// any username with the Owner user role.
+func isBootstrapOwner(c *client.LogtoClient, username, userID, ownerRoleID string) (bool, error) {
+	if username == constants.OwnerUsername {
+		return true, nil
+	}
+	if ownerRoleID == "" {
+		return false, nil
+	}
+	roleIDs, err := c.GetUserRoles(userID)
+	if err != nil {
+		return false, err
+	}
+	return slices.Contains(roleIDs, ownerRoleID), nil
 }
 
 func cleanupDatabase(dryRun, force bool) error {
