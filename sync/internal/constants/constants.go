@@ -38,6 +38,10 @@ const (
 	OwnerOrgName        = "Owner"
 	OwnerOrgDescription = "Owner organization - complete control over commercial hierarchy"
 
+	// OwnerUsername is the default username of the account `sync init` and
+	// `sync ensure-owner` seed
+	OwnerUsername = "owner"
+
 	// Role Names
 	AdminRoleName = "Admin"
 	AdminRoleID   = "admin"

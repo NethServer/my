@@ -14,12 +14,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 	"gopkg.in/yaml.v3"
 
 	"github.com/nethesis/my/sync/internal/client"
+	"github.com/nethesis/my/sync/internal/constants"
 	"github.com/nethesis/my/sync/internal/database"
 	"github.com/nethesis/my/sync/internal/logger"
 	"github.com/nethesis/my/sync/internal/models"
@@ -202,6 +204,9 @@ func (e *PullEngine) addPullOperation(result *PullResult, opType, action, resour
 
 	if err != nil {
 		op.Error = err.Error()
+		// a failed entity fails the pull: a caller that loads data it relies on
+		// must not go on with a database missing part of it
+		result.Errors = append(result.Errors, fmt.Sprintf("%s %s: %v", opType, resource, err))
 		logger.LogSyncOperation(opType, resource, action, false, err)
 	} else {
 		logger.LogSyncOperation(opType, resource, action, true, nil)
@@ -390,6 +395,11 @@ func (e *PullEngine) pullUsers(result *PullResult) error {
 
 	logger.Info("Found %d users in Logto", len(logtoUsers))
 
+	ownerRoleID, err := e.ownerUserRoleID()
+	if err != nil {
+		return err
+	}
+
 	if e.options.DryRun {
 		processableUsers := 0
 		for _, user := range logtoUsers {
@@ -400,12 +410,13 @@ func (e *PullEngine) pullUsers(result *PullResult) error {
 				userID = id
 			}
 
-			// Check if user belongs to Owner organization
-			userOrgs, err := e.client.GetUserOrganizations(userID)
+			_, skip, err := e.classifyUser(user, userID, ownerRoleID)
 			if err != nil {
-				logger.Warn("DRY RUN: Could not get organizations for user '%s': %v", userName, err)
-			} else if isUserInOwnerOrganization(userOrgs) {
-				logger.Info("DRY RUN: Would skip user '%s' (Owner organization - Logto-only)", userName)
+				logger.Warn("DRY RUN: Would fail on user '%s': %v", userName, err)
+				continue
+			}
+			if skip {
+				logger.Info("DRY RUN: Would skip user '%s' (bootstrap owner - Logto-only)", userName)
 				continue
 			}
 			logger.Info("DRY RUN: Would process user '%s' (%s)", userName, userEmail)
@@ -424,15 +435,16 @@ func (e *PullEngine) pullUsers(result *PullResult) error {
 			userID = id
 		}
 
-		// Fetch user's organizations to check if they belong to Owner organization
-		userOrgs, err := e.client.GetUserOrganizations(userID)
+		userOrgs, skip, err := e.classifyUser(logtoUser, userID, ownerRoleID)
 		if err != nil {
-			logger.Warn("Could not get organizations for user '%s': %v", userName, err)
-		} else if isUserInOwnerOrganization(userOrgs) {
-			// Skip users in the Owner organization - they should only exist in Logto
-			logger.Debug("Skipping user '%s' - belongs to Owner organization (Logto-only)", userName)
+			logger.Error("Skipping user '%s': %v", userName, err)
+			e.addPullOperation(result, "user", "create/update", userName, fmt.Sprintf("Process user %s", userName), false, err)
+			continue
+		}
+		if skip {
+			logger.Debug("Skipping user '%s' - bootstrap owner (Logto-only)", userName)
 			result.Summary.UsersSkipped++
-			e.addPullOperation(result, "user", "skip", userName, "Owner organization user skipped (Logto-only)", false, nil)
+			e.addPullOperation(result, "user", "skip", userName, "Bootstrap owner skipped (Logto-only)", false, nil)
 			continue
 		}
 
@@ -494,6 +506,12 @@ func getUserEmail(user map[string]interface{}) string {
 	return ""
 }
 
+// isLogtoUserSuspended reports whether Logto has suspended a user
+func isLogtoUserSuspended(user map[string]interface{}) bool {
+	suspended, _ := user["isSuspended"].(bool)
+	return suspended
+}
+
 // isUserInOwnerOrganization checks if any of the user's organizations is the Owner organization
 func isUserInOwnerOrganization(orgs []client.UserOrganization) bool {
 	for _, org := range orgs {
@@ -502,6 +520,54 @@ func isUserInOwnerOrganization(orgs []client.UserOrganization) bool {
 		}
 	}
 	return false
+}
+
+// ownerUserRoleID returns the Logto id of the "Owner" user role, or "" on a
+// tenant that predates it.
+func (e *PullEngine) ownerUserRoleID() (string, error) {
+	roles, err := e.client.GetRoles()
+	if err != nil {
+		return "", fmt.Errorf("failed to fetch user roles from Logto: %w", err)
+	}
+	for _, role := range roles {
+		if role.Name == constants.OwnerUserRoleName {
+			return role.ID, nil
+		}
+	}
+	logger.Warn("User role '%s' not found: every Owner organization member is treated as the bootstrap owner", constants.OwnerUserRoleName)
+	return "", nil
+}
+
+// classifyUser returns a user's organizations and whether it is the account
+// `sync init` seeds, which lives in Logto only. Staff members of the Owner
+// organization are created through the API with a local row like any other
+// user, so only the holder of the Owner user role is skipped. The username
+// alone settles it for the seeded account, so that a failed lookup never
+// imports it. Any other user whose organizations or roles cannot be read is
+// an error: imported without them, it would get a local row in no
+// organization, or be skipped when it is not the owner.
+func (e *PullEngine) classifyUser(logtoUser map[string]interface{}, userID, ownerRoleID string) ([]client.UserOrganization, bool, error) {
+	if username, _ := logtoUser["username"].(string); username == constants.OwnerUsername {
+		return nil, true, nil
+	}
+	orgs, err := e.client.GetUserOrganizations(userID)
+	if err != nil {
+		return nil, false, fmt.Errorf("could not get organizations: %w", err)
+	}
+	if !isUserInOwnerOrganization(orgs) {
+		return orgs, false, nil
+	}
+	roleIDs, err := e.client.GetUserRoles(userID)
+	if err != nil {
+		return nil, false, fmt.Errorf("could not get roles of Owner organization member: %w", err)
+	}
+	return orgs, holdsOwnerUserRole(roleIDs, ownerRoleID), nil
+}
+
+// holdsOwnerUserRole is true for a role set with the Owner user role in it, and
+// for any role set when the tenant has no such role to tell members apart.
+func holdsOwnerUserRole(roleIDs []string, ownerRoleID string) bool {
+	return ownerRoleID == "" || slices.Contains(roleIDs, ownerRoleID)
 }
 
 // processUser processes a single user from Logto
@@ -539,8 +605,7 @@ func (e *PullEngine) processUser(logtoUser map[string]interface{}, userOrgs []cl
 		// Get user roles from Logto
 		userRoles, err := e.client.GetUserRoles(userID)
 		if err != nil {
-			logger.Warn("Failed to get roles for user '%s': %v", userUsername, err)
-			userRoles = []string{} // Default to empty roles
+			return fmt.Errorf("failed to get roles: %w", err)
 		}
 
 		// Create new user
@@ -570,11 +635,16 @@ func (e *PullEngine) processUser(logtoUser map[string]interface{}, userOrgs []cl
 			return fmt.Errorf("failed to marshal user roles: %w", err)
 		}
 
+		var suspendedAt *time.Time
+		if isLogtoUserSuspended(logtoUser) {
+			suspendedAt = user.LogtoSyncedAt
+		}
+
 		_, err = database.DB.Exec(`
-			INSERT INTO users (id, logto_id, username, email, name, phone, organization_id, user_role_ids, custom_data, created_at, updated_at, logto_synced_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+			INSERT INTO users (id, logto_id, username, email, name, phone, organization_id, user_role_ids, custom_data, created_at, updated_at, logto_synced_at, suspended_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
 			user.ID, user.LogtoID, user.Username, user.Email, user.Name, user.Phone,
-			user.OrganizationID, userRolesJSON, "{}", user.CreatedAt, user.UpdatedAt, user.LogtoSyncedAt,
+			user.OrganizationID, userRolesJSON, "{}", user.CreatedAt, user.UpdatedAt, user.LogtoSyncedAt, suspendedAt,
 		)
 
 		if err != nil {
@@ -597,8 +667,7 @@ func (e *PullEngine) processUser(logtoUser map[string]interface{}, userOrgs []cl
 		// Get user roles from Logto
 		userRoles, err := e.client.GetUserRoles(userID)
 		if err != nil {
-			logger.Warn("Failed to get roles for user '%s': %v", userUsername, err)
-			userRoles = []string{} // Default to empty roles
+			return fmt.Errorf("failed to get roles: %w", err)
 		}
 
 		// Serialize roles to JSON
@@ -607,11 +676,16 @@ func (e *PullEngine) processUser(logtoUser map[string]interface{}, userOrgs []cl
 			return fmt.Errorf("failed to marshal user roles: %w", err)
 		}
 
+		// Logto refuses a suspended account at sign-in and the backend refuses
+		// its tokens, so the local row follows it: a suspension made here keeps
+		// its original time and cascade origin
 		_, err = database.DB.Exec(`
 			UPDATE users
-			SET username = $1, email = $2, name = $3, phone = $4, organization_id = $5, user_role_ids = $6, updated_at = $7, logto_synced_at = $8
+			SET username = $1, email = $2, name = $3, phone = $4, organization_id = $5, user_role_ids = $6, updated_at = $7, logto_synced_at = $8,
+				suspended_at = CASE WHEN $10 THEN COALESCE(suspended_at, $8) ELSE NULL END,
+				suspended_by_org_id = CASE WHEN $10 THEN suspended_by_org_id ELSE NULL END
 			WHERE id = $9`,
-			userUsername, userEmail, userDisplayName, phone, userOrgID, userRolesJSON, time.Now(), time.Now(), existingID,
+			userUsername, userEmail, userDisplayName, phone, userOrgID, userRolesJSON, time.Now(), time.Now(), existingID, isLogtoUserSuspended(logtoUser),
 		)
 
 		if err != nil {
