@@ -39,16 +39,18 @@ This command will delete all organizations and users, with special handling for:
   sync prune                    # Interactive mode with confirmations
   sync prune --force            # Skip all confirmations (DANGEROUS)
   sync prune --dry-run          # Preview what would be deleted
+  sync prune --keep-owner       # Never delete the Owner organization or owner user
 
 After pruning, if Owner/owner are deleted, run 'sync init' to reinitialize.`,
 	RunE: runPrune,
 }
 
-var pruneForce bool
+var pruneForce, pruneKeepOwner bool
 
 func init() {
 	rootCmd.AddCommand(pruneCmd)
 	pruneCmd.Flags().BoolVar(&pruneForce, "force", false, "skip all confirmations (DANGEROUS)")
+	pruneCmd.Flags().BoolVar(&pruneKeepOwner, "keep-owner", false, "keep the Owner organization and the owner user without asking, also with --force")
 }
 
 func runPrune(cmd *cobra.Command, args []string) error {
@@ -109,7 +111,10 @@ func runPrune(cmd *cobra.Command, args []string) error {
 	logger.Info("\nProcessing organizations...")
 	for _, org := range orgs {
 		if org.Name == "Owner" {
-			if dryRun {
+			if pruneKeepOwner {
+				logger.Info("⊘ Kept Owner organization (ID: %s)", org.ID)
+				skippedOrgs++
+			} else if dryRun {
 				logger.Info("Would ask to delete Owner organization: %s (ID: %s)", org.Name, org.ID)
 				skippedOrgs++
 			} else if pruneForce {
@@ -163,7 +168,10 @@ func runPrune(cmd *cobra.Command, args []string) error {
 		userID, _ := user["id"].(string)
 
 		if username == "owner" {
-			if dryRun {
+			if pruneKeepOwner {
+				logger.Info("⊘ Kept owner user (ID: %s)", userID)
+				skippedUsers++
+			} else if dryRun {
 				logger.Info("Would ask to delete owner user: %s (ID: %s)", username, userID)
 				skippedUsers++
 			} else if pruneForce {

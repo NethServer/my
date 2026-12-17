@@ -204,6 +204,7 @@ Delete all test data from Logto and local database:
 ./build/sync prune              # Interactive (prompts for Owner/owner)
 ./build/sync prune --dry-run    # Preview only
 ./build/sync prune --force      # Skip all confirmations (DANGEROUS, IRREVERSIBLE)
+./build/sync prune --force --keep-owner  # Delete everything except Owner/owner
 ```
 
 After pruning Owner/owner, run `sync init` to reinitialize.
