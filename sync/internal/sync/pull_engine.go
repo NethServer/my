@@ -322,11 +322,13 @@ func (e *PullEngine) upsertOrganizationEntity(logtoOrg client.LogtoOrganization,
 			return fmt.Errorf("failed to marshal custom data: %w", err)
 		}
 
+		// created_at comes from Logto, not from the time of the pull: tools
+		// that tell copies of an organization apart by age read it.
 		_, err = database.DB.Exec(fmt.Sprintf(`
 			INSERT INTO %s (id, logto_id, name, description, custom_data, created_at, updated_at, logto_synced_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, tableName),
 			newID, logtoOrg.ID, logtoOrg.Name, logtoOrg.Description,
-			customDataJSON, now, now, now,
+			customDataJSON, logtoCreatedAt(logtoOrg.CreatedAt, now), now, now,
 		)
 		if err != nil {
 			return fmt.Errorf("failed to create %s: %w", entityType, err)
@@ -412,7 +414,9 @@ func (e *PullEngine) pullUsers(result *PullResult) error {
 
 			_, skip, err := e.classifyUser(user, userID, ownerRoleID)
 			if err != nil {
+				// Counted as an error, so the dry run fails where the real run would.
 				logger.Warn("DRY RUN: Would fail on user '%s': %v", userName, err)
+				e.addPullOperation(result, "user", "create/update", userName, fmt.Sprintf("Process user %s", userName), false, err)
 				continue
 			}
 			if skip {
@@ -506,6 +510,15 @@ func getUserEmail(user map[string]interface{}) string {
 	return ""
 }
 
+// logtoCreatedAt converts a Logto createdAt, in milliseconds since the epoch,
+// to a time; fallback when Logto did not send one.
+func logtoCreatedAt(ms int64, fallback time.Time) time.Time {
+	if ms <= 0 {
+		return fallback
+	}
+	return time.UnixMilli(ms)
+}
+
 // isLogtoUserSuspended reports whether Logto has suspended a user
 func isLogtoUserSuspended(user map[string]interface{}) bool {
 	suspended, _ := user["isSuspended"].(bool)
@@ -556,6 +569,9 @@ func (e *PullEngine) classifyUser(logtoUser map[string]interface{}, userID, owne
 	}
 	if !isUserInOwnerOrganization(orgs) {
 		return orgs, false, nil
+	}
+	if ownerRoleID == "" {
+		return orgs, holdsOwnerUserRole(nil, ownerRoleID), nil
 	}
 	roleIDs, err := e.client.GetUserRoles(userID)
 	if err != nil {

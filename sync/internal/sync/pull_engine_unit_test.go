@@ -8,8 +8,10 @@
 package sync
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/nethesis/my/sync/internal/client"
 )
@@ -86,5 +88,20 @@ func TestAddPullOperationCountsFailures(t *testing.T) {
 	}
 	if len(result.Operations) != 2 || result.Operations[1].Success {
 		t.Fatalf("the failed operation is not recorded as failed: %+v", result.Operations)
+	}
+}
+
+func TestLogtoCreatedAt(t *testing.T) {
+	fallback := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	if got := logtoCreatedAt(0, fallback); !got.Equal(fallback) {
+		t.Errorf("missing createdAt: got %v, want the fallback %v", got, fallback)
+	}
+	var org client.LogtoOrganization
+	if err := json.Unmarshal([]byte(`{"id":"o1","name":"n","createdAt":1765965600123}`), &org); err != nil {
+		t.Fatal(err)
+	}
+	want := time.UnixMilli(1765965600123)
+	if got := logtoCreatedAt(org.CreatedAt, fallback); !got.Equal(want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }

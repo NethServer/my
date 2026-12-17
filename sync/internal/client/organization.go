@@ -187,6 +187,9 @@ type LogtoOrganization struct {
 	Name        string                 `json:"name"`
 	Description string                 `json:"description,omitempty"`
 	CustomData  map[string]interface{} `json:"customData,omitempty"`
+	// CreatedAt is read-only in Logto, in milliseconds since the epoch;
+	// omitempty keeps it out of create requests.
+	CreatedAt int64 `json:"createdAt,omitempty"`
 }
 
 // GetAllOrganizations retrieves all organizations across all pages
