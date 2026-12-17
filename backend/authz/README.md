@@ -31,7 +31,9 @@ adopted user gets a new password. The browser suite's CI job relies on it, since
 its registry does not survive the runner and recreating the personas each run
 spends Logto monthly active users (see `frontend/e2e/README.md`). It is opt-in
 because the reset passwords lock out any other registry holding those users,
-and the destroyed copies are gone for good.
+and the destroyed copies are gone for good. It finds orgs and users through the
+backend, so the database must hold the tenant first: run `sync pull` before it,
+or it creates a second copy of every org and fails on the existing users.
 
 It refuses to run against anything but a local backend. It creates organizations
 and users and fires destructive verbs, so pointing it at QA or production would

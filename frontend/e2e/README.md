@@ -143,8 +143,11 @@ tenant over its limit ("MAU exceeded" in the Logto Console, which warns that the
 suspended); the same day its Management API was timing out. So the job leaves the fixture in the tenant, pulls its organizations and users
 into the stack's empty database with `sync pull`, and `--adopt` takes them over by name and
 address, setting a new password on each persona and fixing whatever no longer matches
-`backend/authz/fixture.yml` (wrong parent, organization or role, suspension), so a fixture
-change needs no manual clean-up. What is missing is created: Logto deletes dev
+`backend/authz/fixture.yml` (wrong parent, organization or role, suspension). Removing or
+renaming a fixture key, or changing `email_template`, leaves the old organizations and users
+in the tenant: `sync prune --force --keep-owner` with the `E2E_*` credentials empties it, and
+the next run recreates the fixture. Run it from a directory without a `.env`: `sync` loads the
+one in the current directory, and with its `DATABASE_URL` prune empties that database too. What is missing is created: Logto deletes dev
 tenant users older than 90 days, and the first run after that recreates them.
 
 Its `E2E_*` secrets point at a tenant dedicated to CI. The fixture is not per-run — `prefix` in
