@@ -134,8 +134,18 @@ the proxy on 5173 (the registered redirect origin) and builds the frontend with 
 passes no base URL: `webServer.reuseExistingServer` finds the proxy already listening there and
 starts no dev server. It
 writes its own `.api-registry.json` from secrets — `apitool init` is interactive — and then runs
-`authz provision`, tearing the fixture down in an `always()` step so a failed run leaves nothing in
-the tenant.
+`authz provision --adopt`.
+
+The persona fixture outlives the run. Logto counts every user who receives an access token in a
+month as a monthly active user, and a dev tenant caps them: tearing the fixture down and creating it
+again gave every persona a new user id on every run, and about a hundred runs a month put the
+tenant over its limit ("MAU exceeded" in the Logto Console, which warns that the service may be
+suspended); the same day its Management API was timing out. So the job leaves the fixture in the tenant, pulls its organizations and users
+into the stack's empty database with `sync pull`, and `--adopt` takes them over by name and
+address, setting a new password on each persona and fixing whatever no longer matches
+`backend/authz/fixture.yml` (wrong parent, organization or role, suspension), so a fixture
+change needs no manual clean-up. What is missing is created: Logto deletes dev
+tenant users older than 90 days, and the first run after that recreates them.
 
 Its `E2E_*` secrets point at a tenant dedicated to CI. The fixture is not per-run — `prefix` in
 `backend/authz/fixture.yml` fixes the organization keys and persona addresses — so pointing them at

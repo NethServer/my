@@ -51,10 +51,9 @@ on:
 # and has no per-run override, so two runs at once would fight over the same
 # Logto users. A per-ref queue would let two pull requests collide.
 #
-# Never cancel past the queue because a run stopped after `authz provision`
-# loses the registry recording what it created — that lives on the runner —
-# leaving orgs no teardown can find, which the next provisioning trips over as
-# a name collision. Waiting lets every run reach its teardown.
+# Never cancel past the queue because a run stopped midway abandons whatever
+# its specs created and had not removed yet. The persona fixture itself is
+# safe: it stays in the tenant on purpose and the next run adopts it.
 #
 # A job rather than a workflow-level `concurrency` group: GitHub keeps at most
 # one run pending per group and cancels the previously pending one, so a burst
@@ -329,6 +328,23 @@ jobs:
         ./build/sync ensure-owner
         ./build/sync sync -c configs/config.yml
 
+    - name: Load the tenant's organizations and users into the database
+      env:
+        LOGTO_TENANT_ID: ${{ secrets.E2E_LOGTO_TENANT_ID }}
+        LOGTO_BACKEND_APP_ID: ${{ secrets.E2E_LOGTO_BACKEND_APP_ID }}
+        LOGTO_BACKEND_APP_SECRET: ${{ secrets.E2E_LOGTO_BACKEND_APP_SECRET }}
+        DATABASE_URL: postgresql://noc_user:noc_password@localhost:15432/noc?sslmode=disable
+      working-directory: sync
+      run: |
+        set -euo pipefail
+
+        # The persona fixture outlives the run: tearing it down and creating it
+        # again gave Logto new user ids every time, each one a monthly active
+        # user, and the dev tenant caps those. The database, though, is created
+        # empty with the stack, so the fixture the tenant already holds is
+        # pulled into it before `authz provision --adopt` takes it over.
+        ./build/sync pull
+
     - name: Provision the persona fixture
       env:
         OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
@@ -343,7 +359,9 @@ jobs:
 
         # `apitool init` is interactive, so write the registry directly. Only
         # the configuration and owner credentials are needed; `authz provision`
-        # fills in the organizations, personas and their generated passwords.
+        # fills in the organizations, personas and their generated passwords,
+        # adopting those a previous run left in the tenant and creating the
+        # rest (Logto deletes dev tenant users older than 90 days).
         jq -n \
           --arg endpoint "${LOGTO_ENDPOINT}" \
           --arg appId "${LOGTO_APP_ID}" \
@@ -357,7 +375,7 @@ jobs:
             orgs: {}, users: {}}' > .api-registry.json
         chmod 600 .api-registry.json
 
-        ./apitool authz provision
+        ./apitool authz provision --adopt
 
     - name: Install browser suite dependencies
       working-directory: frontend
@@ -372,8 +390,8 @@ jobs:
       run: npx playwright test --project=fullstack
 
     # The repository is public, so the artifact is readable by anyone signed
-    # in to GitHub. The script reads the passwords from the registry, still in
-    # place here: the fixture is removed only after the upload.
+    # in to GitHub. The script reads the passwords from the registry, which the
+    # runner discards with everything else once the job ends.
     - name: Check the report carries no password
       id: redaction
       if: always()
@@ -390,13 +408,8 @@ jobs:
           frontend/test-results/
         retention-days: 30
 
-    - name: Remove the fixture from the tenant
-      if: always()
-      working-directory: backend
-      run: |
-        # The specs clean up after themselves; this removes the persona fixture,
-        # so a failed run never leaves organizations or users behind.
-        ./apitool authz teardown --yes || echo "::warning::teardown failed, check the tenant for authz-* leftovers"
+    # No fixture teardown: the specs clean up after themselves, and the persona
+    # fixture stays in the tenant for the next run to adopt.
 
     - name: Stop the stack
       if: always()
