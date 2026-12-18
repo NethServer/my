@@ -55,6 +55,7 @@ export const ApplicationSchema = v.object({
     id: v.string(),
     name: v.string(),
   }),
+  system_restricted: v.optional(v.boolean()),
   organization: v.optional(OrganizationSchema),
   suggested_organization: v.optional(SuggestedOrganizationSchema),
   created_at: v.string(),

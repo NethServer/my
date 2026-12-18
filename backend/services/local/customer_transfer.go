@@ -165,7 +165,16 @@ func (s *LocalOrganizationService) PlanCustomerTransfer(customerID, targetOrgID 
 	}
 	plan.SilencesCount = len(silences)
 
+	leaving, err := leavingManager(from.ID, keepOrgIDs)
+	if err != nil {
+		return nil, err
+	}
+	if plan.ApplicationsCount, err = entities.NewLocalApplicationRepository().CountLeftBehind(leaving, []string{customerOrgID}); err != nil {
+		return nil, err
+	}
+
 	plan.SetInternals(systemKeys, stopping, keepOrgIDs)
+	plan.SetLeavingOrgID(leaving)
 	return plan, nil
 }
 
@@ -267,6 +276,16 @@ func (s *LocalOrganizationService) TransferCustomer(customerID, targetOrgID stri
 	}
 	applied.AssignmentsCount = released
 
+	unassigned, err := entities.NewLocalApplicationRepository().UnassignLeftBehind(plan.LeavingOrgID(), []string{plan.Customer.ID})
+	if err != nil {
+		logger.Warn().Err(err).Str("customer_id", plan.Customer.ID).Msg("Failed to unassign the applications left behind after customer transfer")
+		applied.Warnings = append(applied.Warnings, "applications_not_unassigned")
+	}
+	applied.ApplicationsCount = int(unassigned)
+	if unassigned > 0 {
+		cache.GetAppsCache().InvalidateAll()
+	}
+
 	cleared, err := alerting.CleanupSilencesForSystems(plan.From.ID, plan.SystemKeys())
 	if err != nil {
 		logger.Warn().Err(err).Str("customer_id", plan.Customer.ID).Str("tenant", plan.From.ID).Msg("Failed to clear silences after customer transfer")
@@ -314,6 +333,7 @@ func (s *LocalOrganizationService) TransferCustomer(customerID, targetOrgID stri
 		Int("renewals_stopped", stopped).
 		Int("silences_cleared", cleared).
 		Int("assignments_released", released).
+		Int64("applications_unassigned", unassigned).
 		Str("transferred_by_user_id", actor.UserID).
 		Str("transferred_by_org_id", actor.OrgID).
 		Msg("Customer transferred to another manager")
@@ -337,6 +357,25 @@ func transferRenewalOutcome(g *models.OrganizationEntitlementGrant, keepOrgIDs [
 	default:
 		return models.TransferRenewalStops
 	}
+}
+
+// leavingManager returns the top organization of fromOrgID's chain that is
+// not in keepOrgIDs, the ones that still manage the moved organization after
+// the move; "" when none leaves, as when it moves down from the Owner.
+func leavingManager(fromOrgID string, keepOrgIDs []string) (string, error) {
+	if fromOrgID == "" {
+		return "", nil
+	}
+	chain, err := alerting.ResolveAncestorChain(fromOrgID)
+	if err != nil {
+		return "", fmt.Errorf("failed to resolve the current hierarchy: %w", err)
+	}
+	for _, id := range chain {
+		if !slices.Contains(keepOrgIDs, id) {
+			return id, nil
+		}
+	}
+	return "", nil
 }
 
 // managingOrganization resolves a reseller or distributor by logto_id.

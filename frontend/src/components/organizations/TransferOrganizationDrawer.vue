@@ -366,13 +366,26 @@ function closeDrawer() {
                   class="text-icon-neutral mt-0.5 size-4 shrink-0"
                   aria-hidden="true"
                 />
-                <span>{{
-                  $t(
-                    texts.effectSystems,
-                    { from: plan.from.name, to: plan.to.name },
-                    plan.systems_count,
-                  )
-                }}</span>
+                <div class="space-y-1">
+                  <div>
+                    {{
+                      $t(
+                        texts.effectSystems,
+                        { from: plan.from.name, to: plan.to.name },
+                        plan.systems_count,
+                      )
+                    }}
+                  </div>
+                  <div v-if="plan.applications_count" class="text-tertiary-neutral">
+                    {{
+                      $t(
+                        'customers.transfer_effect_applications',
+                        { from: plan.from.name },
+                        plan.applications_count,
+                      )
+                    }}
+                  </div>
+                </div>
               </li>
               <li class="flex gap-3">
                 <FontAwesomeIcon

@@ -197,6 +197,7 @@ const systemsCount = computed(() => total((effects) => effects.systemsCount))
 const renewalsStopping = computed(() => total((effects) => effects.renewalsStopping))
 const silencesCount = computed(() => total((effects) => effects.silencesCount))
 const assignmentsCount = computed(() => total((effects) => effects.assignmentsCount))
+const applicationsCount = computed(() => total((effects) => effects.applicationsCount))
 
 const moved = computed(() => outcomes.value.filter((outcome) => !outcome.error))
 const failed = computed(() => outcomes.value.filter((outcome) => outcome.error))
@@ -532,9 +533,26 @@ function closeDrawer() {
                   class="text-icon-neutral mt-0.5 size-4 shrink-0"
                   aria-hidden="true"
                 />
-                <span>{{
-                  $t(texts.summarySystems, { count: systemsCount, to: targetName }, systemsCount)
-                }}</span>
+                <div class="space-y-1">
+                  <div>
+                    {{
+                      $t(
+                        texts.summarySystems,
+                        { count: systemsCount, to: targetName },
+                        systemsCount,
+                      )
+                    }}
+                  </div>
+                  <div v-if="applicationsCount" class="text-tertiary-neutral">
+                    {{
+                      $t(
+                        'customers.bulk_summary_applications',
+                        { count: applicationsCount },
+                        applicationsCount,
+                      )
+                    }}
+                  </div>
+                </div>
               </li>
               <li v-if="movable.length" class="flex gap-3">
                 <FontAwesomeIcon

@@ -133,7 +133,16 @@ func (s *LocalOrganizationService) PlanResellerTransfer(resellerID, targetOrgID 
 	}
 	plan.RenewalsStopping = len(stopping)
 
+	leaving, err := leavingManager(from.ID, keepOrgIDs)
+	if err != nil {
+		return nil, err
+	}
+	if plan.ApplicationsCount, err = entities.NewLocalApplicationRepository().CountLeftBehind(leaving, subtree); err != nil {
+		return nil, err
+	}
+
 	plan.SetInternals(subtree, stopping, keepOrgIDs)
+	plan.SetLeavingOrgID(leaving)
 	return plan, nil
 }
 
@@ -242,6 +251,16 @@ func (s *LocalOrganizationService) TransferReseller(resellerID, targetOrgID stri
 	}
 	applied.AssignmentsCount = released
 
+	unassigned, err := entities.NewLocalApplicationRepository().UnassignLeftBehind(plan.LeavingOrgID(), plan.SubtreeOrgIDs())
+	if err != nil {
+		logger.Warn().Err(err).Str("reseller_id", plan.Reseller.ID).Msg("Failed to unassign the applications left behind after reseller transfer")
+		applied.Warnings = append(applied.Warnings, "applications_not_unassigned")
+	}
+	applied.ApplicationsCount = int(unassigned)
+	if unassigned > 0 {
+		cache.GetAppsCache().InvalidateAll()
+	}
+
 	audit := &entities.ResellerOrgTransfer{
 		ResellerID:          plan.Reseller.ID,
 		FromOrgID:           plan.From.ID,
@@ -271,6 +290,7 @@ func (s *LocalOrganizationService) TransferReseller(resellerID, targetOrgID stri
 		Int("systems_count", plan.SystemsCount).
 		Int("renewals_stopped", stopped).
 		Int("assignments_released", released).
+		Int64("applications_unassigned", unassigned).
 		Str("transferred_by_user_id", actor.UserID).
 		Str("transferred_by_org_id", actor.OrgID).
 		Msg("Reseller transferred to another distributor")

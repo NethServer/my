@@ -332,6 +332,10 @@ type ResellerPromotion struct {
 	// from Reseller to Distributor.
 	MembersRoleSwitched int `json:"members_role_switched"`
 
+	// ApplicationsUnassigned counts the applications the promoted organization
+	// and its customers shared with the distributor they leave.
+	ApplicationsUnassigned int `json:"applications_unassigned"`
+
 	// Warnings collects the best-effort steps that did not confirm: the
 	// promotion itself succeeded, but these need an operator check.
 	Warnings []string `json:"warnings,omitempty"`

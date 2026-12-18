@@ -2963,6 +2963,15 @@ func (s *LocalOrganizationService) PromoteResellerToDistributor(resellerLogtoID 
 
 	InvalidateUserProfileCache(members...)
 
+	if leaving := summary.DetachedFromOrganizationID; leaving != "" && leaving != parentOrgID {
+		unassigned, err := s.unassignSharedOnPromotion(orgID, leaving)
+		if err != nil {
+			logger.Warn().Err(err).Str("logto_org_id", orgID).Msg("Failed to unassign the applications shared with the former distributor after promotion")
+			summary.Warnings = append(summary.Warnings, "applications_not_unassigned")
+		}
+		summary.ApplicationsUnassigned = unassigned
+	}
+
 	// The move is committed: a failed read back is a stale response, not a
 	// failed promotion.
 	if distributor, err := s.distributorRepo.GetByID(orgID); err != nil {
@@ -2982,6 +2991,7 @@ func (s *LocalOrganizationService) PromoteResellerToDistributor(resellerLogtoID 
 		Int("users_count", summary.UsersCount).
 		Int("systems_count", summary.SystemsCount).
 		Int("members_role_switched", summary.MembersRoleSwitched).
+		Int("applications_unassigned", summary.ApplicationsUnassigned).
 		Str("promoted_by_user_id", orgCreatorUserID(promotedBy)).
 		Str("promoted_by_org_id", promotedByOrgID).
 		Msg("Reseller promoted to distributor")
@@ -3455,4 +3465,21 @@ func refreshUnifiedOrganizationsAsync() {
 			logger.Warn().Err(err).Msg("Failed to refresh unified_organizations materialized view")
 		}
 	}()
+}
+
+// unassignSharedOnPromotion clears the assignments the promoted organization
+// and its customers share with the distributor that drops them.
+func (s *LocalOrganizationService) unassignSharedOnPromotion(orgID, leavingOrgID string) (int, error) {
+	customerIDs, err := s.customerRepo.GetLogtoIDsByCreatedByMultiple([]string{orgID})
+	if err != nil {
+		return 0, fmt.Errorf("failed to list the promoted organization's customers: %w", err)
+	}
+	n, err := entities.NewLocalApplicationRepository().UnassignLeftBehind(leavingOrgID, append([]string{orgID}, customerIDs...))
+	if err != nil {
+		return 0, err
+	}
+	if n > 0 {
+		cache.GetAppsCache().InvalidateAll()
+	}
+	return int(n), nil
 }
