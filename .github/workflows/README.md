@@ -73,6 +73,12 @@ tenant is a Logto development one, which deletes its users every three months, a
 and the suite need the owner. It uses `E2E_OWNER_EMAIL` and `E2E_OWNER_PASSWORD`, so the secrets
 stay valid after a purge; an existing owner is left as it is.
 
+The persona fixture is never torn down. Recreating it each run gave Logto new user ids every time,
+each one a monthly active user, until the dev tenant went over its limit. Instead the job runs
+`sync pull` to load the organizations and users the tenant already holds into the stack's empty
+database, and `apitool authz provision --adopt` takes them over, resetting each persona's password,
+fixing what no longer matches `fixture.yml` and creating only what is missing. See `frontend/e2e/README.md`.
+
 Deliberately separate from `ci-main.yml`: that workflow answers in seconds and gates every branch,
 while this builds four images, boots six services and mutates a shared Logto tenant, so it takes
 minutes. On a pull request it runs only when somebody adds the `run-e2e` label, except on Renovate
@@ -85,8 +91,9 @@ second parent is not that head, so the status never lands on a commit other than
 Pull requests from forks get neither the secrets nor a token that can write a status: push the
 branch to this repository and label that pull request instead.
 
-Runs are **serialized globally and never cancelled past the queue** — a run cancelled after
-provisioning would abandon real organizations and users in the tenant. A workflow-level
+Runs are **serialized globally and never cancelled past the queue** — two runs at once would reset
+each other's persona passwords, and a run cancelled midway would abandon whatever its specs had
+created and not removed yet. A workflow-level
 `concurrency` group cannot do this: GitHub keeps at most one run pending per group and cancels the
 previously pending one, so a burst of Renovate pull requests and the pushes their automerge makes
 would leave the runs in between cancelled and their status pending for good. Instead a `queue` job
@@ -163,8 +170,9 @@ database and a tenant with real users. And the fixture is not per-run: `prefix` 
 `backend/authz/fixture.yml` fixes the organization keys and persona addresses, so a CI run and
 somebody's local `apitool authz provision` on the same tenant fight over the same Logto users. (What
 each side deletes is safely scoped — the specs refuse any name outside the `e2e-` prefix and
-`authz teardown` only removes what its own registry records — so the failure mode is a collision
-during provisioning, not lost data.)
+`authz teardown` only removes what its own registry records — so no data is lost, but the job
+provisions with `--adopt`, which would take over that person's fixture, reset its passwords and destroy the copies it
+does not adopt.)
 
 | Secret Name | Description | Example Value |
 |-------------|-------------|---------------|

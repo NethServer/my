@@ -154,6 +154,12 @@ func runPull(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to output results: %w", err)
 	}
 
+	// the report above lists what failed; the exit status lets a script stop
+	// instead of going on with a partial database
+	if !result.Success {
+		return fmt.Errorf("pull completed with %d error(s)", len(result.Errors))
+	}
+
 	if viper.GetBool("dry-run") {
 		logger.Info("Dry run completed - no changes made")
 	} else {

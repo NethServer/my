@@ -14,12 +14,14 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	_ "github.com/lib/pq"
 	"github.com/spf13/cobra"
 
 	"github.com/nethesis/my/sync/internal/client"
+	"github.com/nethesis/my/sync/internal/constants"
 	"github.com/nethesis/my/sync/internal/logger"
 )
 
@@ -39,16 +41,18 @@ This command will delete all organizations and users, with special handling for:
   sync prune                    # Interactive mode with confirmations
   sync prune --force            # Skip all confirmations (DANGEROUS)
   sync prune --dry-run          # Preview what would be deleted
+  sync prune --keep-owner       # Never delete the Owner organization or owner user
 
 After pruning, if Owner/owner are deleted, run 'sync init' to reinitialize.`,
 	RunE: runPrune,
 }
 
-var pruneForce bool
+var pruneForce, pruneKeepOwner bool
 
 func init() {
 	rootCmd.AddCommand(pruneCmd)
 	pruneCmd.Flags().BoolVar(&pruneForce, "force", false, "skip all confirmations (DANGEROUS)")
+	pruneCmd.Flags().BoolVar(&pruneKeepOwner, "keep-owner", false, "keep the Owner organization and the owner user without asking, also with --force")
 }
 
 func runPrune(cmd *cobra.Command, args []string) error {
@@ -101,6 +105,21 @@ func runPrune(cmd *cobra.Command, args []string) error {
 
 	logger.Info("Found %d organizations and %d users", len(orgs), len(users))
 
+	// --keep-owner also keeps a bootstrap owner seeded with another username:
+	// it holds the Owner user role.
+	var ownerRoleID string
+	if pruneKeepOwner {
+		roles, err := logtoClient.GetRoles()
+		if err != nil {
+			return fmt.Errorf("failed to get user roles: %w", err)
+		}
+		for _, role := range roles {
+			if role.Name == constants.OwnerUserRoleName {
+				ownerRoleID = role.ID
+			}
+		}
+	}
+
 	var deletedOrgs, skippedOrgs int
 	var deletedUsers, skippedUsers int
 	var ownerOrgDeleted, ownerUserDeleted bool
@@ -109,7 +128,10 @@ func runPrune(cmd *cobra.Command, args []string) error {
 	logger.Info("\nProcessing organizations...")
 	for _, org := range orgs {
 		if org.Name == "Owner" {
-			if dryRun {
+			if pruneKeepOwner {
+				logger.Info("⊘ Kept Owner organization (ID: %s)", org.ID)
+				skippedOrgs++
+			} else if dryRun {
 				logger.Info("Would ask to delete Owner organization: %s (ID: %s)", org.Name, org.ID)
 				skippedOrgs++
 			} else if pruneForce {
@@ -162,7 +184,21 @@ func runPrune(cmd *cobra.Command, args []string) error {
 		username, _ := user["username"].(string)
 		userID, _ := user["id"].(string)
 
-		if username == "owner" {
+		if pruneKeepOwner {
+			keep, err := isBootstrapOwner(logtoClient, username, userID, ownerRoleID)
+			if err != nil {
+				logger.Error("Kept user %s, its roles could not be read: %v", username, err)
+				skippedUsers++
+				continue
+			}
+			if keep {
+				logger.Info("⊘ Kept owner user: %s (ID: %s)", username, userID)
+				skippedUsers++
+				continue
+			}
+		}
+
+		if username == constants.OwnerUsername {
 			if dryRun {
 				logger.Info("Would ask to delete owner user: %s (ID: %s)", username, userID)
 				skippedUsers++
@@ -237,6 +273,22 @@ func runPrune(cmd *cobra.Command, args []string) error {
 
 	logger.Info("Prune operation completed successfully")
 	return nil
+}
+
+// isBootstrapOwner is true for the user `sync init` seeds: username owner, or
+// any username with the Owner user role.
+func isBootstrapOwner(c *client.LogtoClient, username, userID, ownerRoleID string) (bool, error) {
+	if username == constants.OwnerUsername {
+		return true, nil
+	}
+	if ownerRoleID == "" {
+		return false, nil
+	}
+	roleIDs, err := c.GetUserRoles(userID)
+	if err != nil {
+		return false, err
+	}
+	return slices.Contains(roleIDs, ownerRoleID), nil
 }
 
 func cleanupDatabase(dryRun, force bool) error {

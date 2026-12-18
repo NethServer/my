@@ -104,6 +104,15 @@ func (c *LogtoClient) makeRequest(method, endpoint string, body interface{}) (*h
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := c.HTTPClient.Do(req)
+	// A GET is safe to repeat: retry it when Logto is briefly unavailable, so
+	// one transient failure does not fail a whole pull or sync.
+	for attempt := 1; method == http.MethodGet && attempt < getAttempts && isTransient(resp, err); attempt++ {
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		time.Sleep(retryDelay * time.Duration(attempt))
+		resp, err = c.HTTPClient.Do(req)
+	}
 	duration := time.Since(start)
 
 	if err != nil {
@@ -121,6 +130,20 @@ func (c *LogtoClient) makeRequest(method, endpoint string, body interface{}) (*h
 	logger.LogAPICall(method, endpoint, resp.StatusCode, duration)
 
 	return resp, nil
+}
+
+// getAttempts and retryDelay bound the retries of a GET: delays of 1s and 2s.
+const getAttempts = 3
+
+var retryDelay = time.Second
+
+// isTransient reports a failure worth retrying: no response, a server error,
+// or rate limiting.
+func isTransient(resp *http.Response, err error) bool {
+	if err != nil {
+		return true
+	}
+	return resp.StatusCode >= http.StatusInternalServerError || resp.StatusCode == http.StatusTooManyRequests
 }
 
 // handleResponse handles common response patterns

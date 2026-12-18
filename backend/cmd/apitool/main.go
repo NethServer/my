@@ -161,6 +161,9 @@ Usage:
       Refuses to run against anything but a local backend unless
       --i-know-this-is-not-local is passed: it creates orgs/users and fires
       every endpoint of the API.
+      provision --adopt takes over fixture orgs and users already in the
+      tenant instead of creating them, resetting the users' passwords and
+      fixing or destroying what no longer matches fixture.yml.
 
 Registry: backend/.api-registry.json (gitignored, file mode 0600)`)
 }
