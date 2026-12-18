@@ -41,6 +41,10 @@ type Application struct {
 	System       *SystemSummary       `json:"system,omitempty"`
 	Organization *OrganizationSummary `json:"organization,omitempty"`
 
+	// True when the application is visible only through its assignment and
+	// the user cannot open the hosting system (populated by the service)
+	SystemRestricted bool `json:"system_restricted,omitempty"`
+
 	// Rebranding info (populated by handler)
 	RebrandingEnabled bool    `json:"rebranding_enabled"`
 	RebrandingOrgID   *string `json:"rebranding_org_id,omitempty"`
@@ -104,27 +108,29 @@ type ServiceStatus struct {
 
 // ApplicationListItem represents a simplified application for list views
 type ApplicationListItem struct {
-	ID              string               `json:"id"`
-	ModuleID        string               `json:"module_id"`
-	InstanceOf      string               `json:"instance_of"`
-	Name            *string              `json:"name"`
-	Source          *string              `json:"source"`
-	DisplayName     *string              `json:"display_name"`
-	Version         *string              `json:"version"`
-	Status          string               `json:"status"`
-	NodeID          *int                 `json:"node_id"`
-	NodeLabel       *string              `json:"node_label"`
-	URL             *string              `json:"url"`
-	Notes           *string              `json:"notes"`
-	HasErrors       bool                 `json:"has_errors"`
-	InventoryData   json.RawMessage      `json:"inventory_data"`
-	BackupData      json.RawMessage      `json:"backup_data"`
-	ServicesData    json.RawMessage      `json:"services_data"`
-	System          *SystemSummary       `json:"system,omitempty"`
-	Organization    *OrganizationSummary `json:"organization,omitempty"`
-	CreatedAt       time.Time            `json:"created_at"`
-	LastInventoryAt *time.Time           `json:"last_inventory_at"`
-	Certification   string               `json:"certification"`
+	ID            string          `json:"id"`
+	ModuleID      string          `json:"module_id"`
+	InstanceOf    string          `json:"instance_of"`
+	Name          *string         `json:"name"`
+	Source        *string         `json:"source"`
+	DisplayName   *string         `json:"display_name"`
+	Version       *string         `json:"version"`
+	Status        string          `json:"status"`
+	NodeID        *int            `json:"node_id"`
+	NodeLabel     *string         `json:"node_label"`
+	URL           *string         `json:"url"`
+	Notes         *string         `json:"notes"`
+	HasErrors     bool            `json:"has_errors"`
+	InventoryData json.RawMessage `json:"inventory_data"`
+	BackupData    json.RawMessage `json:"backup_data"`
+	ServicesData  json.RawMessage `json:"services_data"`
+	System        *SystemSummary  `json:"system,omitempty"`
+	// See Application.SystemRestricted
+	SystemRestricted bool                 `json:"system_restricted,omitempty"`
+	Organization     *OrganizationSummary `json:"organization,omitempty"`
+	CreatedAt        time.Time            `json:"created_at"`
+	LastInventoryAt  *time.Time           `json:"last_inventory_at"`
+	Certification    string               `json:"certification"`
 	// NethServer 8 certification level, 0 to 5; 0 when unknown
 	CertificationLevel int `json:"certification_level"`
 
@@ -330,6 +336,7 @@ func (a *Application) ToListItem() *ApplicationListItem {
 		BackupData:         a.BackupData,
 		ServicesData:       a.ServicesData,
 		System:             a.System,
+		SystemRestricted:   a.SystemRestricted,
 		Organization:       a.Organization,
 		CreatedAt:          a.CreatedAt,
 		LastInventoryAt:    a.LastInventoryAt,

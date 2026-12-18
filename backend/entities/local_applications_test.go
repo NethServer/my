@@ -125,13 +125,13 @@ func TestListSearchFollowsRBACSystemFilterPlaceholder(t *testing.T) {
 	repo, mock, cleanup := setupAppRepoMock(t)
 	defer cleanup()
 
-	// Non-owner: the allowed system ids take $1, so every search ILIKE
-	// (FQDN subquery included) must read $2.
-	mock.ExpectQuery(`a\.system_id = ANY\(\$1::text\[\]\).*a\.module_id ILIKE \$2 ESCAPE '\\'.*WHERE module_fqdn\.value ILIKE \$2 ESCAPE '\\'\)\)`).
-		WithArgs(sqlmock.AnyArg(), "%cti.acme%", 20, 0).
+	// Non-owner: the scope takes $1 (systems) and $2 (organizations), so
+	// every search ILIKE (FQDN subquery included) must read $3.
+	mock.ExpectQuery(`\(a\.system_id = ANY\(\$1::text\[\]\) OR \(a\.organization_id = ANY\(\$2::text\[\]\) AND a\.system_id = ANY\(ARRAY\(SELECT shs\.id FROM systems shs WHERE shs\.share_applications AND shs\.deleted_at IS NULL\)\)\)\).*a\.module_id ILIKE \$3 ESCAPE '\\'.*WHERE module_fqdn\.value ILIKE \$3 ESCAPE '\\'\)\)`).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), "%cti.acme%", 20, 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	apps, total, err := repo.List(context.Background(), []string{"sys-1"}, 1, 20, "cti.acme", "", "", nil, nil, nil, nil, nil, nil, nil, nil, true)
+	apps, total, err := repo.List(context.Background(), NewApplicationScope([]string{"sys-1"}, []string{"org-1"}), 1, 20, "cti.acme", "", "", nil, nil, nil, nil, nil, nil, nil, nil, true)
 	require.NoError(t, err)
 	assert.Empty(t, apps)
 	assert.Equal(t, 0, total)
@@ -183,5 +183,70 @@ func TestDistinctTypesFollowCertification(t *testing.T) {
 
 	_, err := repo.GetDistinctTypes(nil, true, []string{ApplicationCertificationFilterUncertified})
 	require.NoError(t, err)
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestApplicationScope(t *testing.T) {
+	var global *ApplicationScope
+	assert.False(t, global.Empty(), "a nil scope is global, not empty")
+	clause, args := global.clause(nil)
+	assert.Equal(t, "", clause)
+	assert.Empty(t, args)
+
+	assert.True(t, NewApplicationScope(nil, nil).Empty())
+	assert.True(t, NewApplicationScope([]string{""}, []string{""}).Empty(), "empty ids never grant access")
+	assert.False(t, NewApplicationScope(nil, []string{"org-1"}).Empty(), "assigned applications alone are a scope")
+	assert.Equal(t, []string{"org-1"}, NewApplicationScope(nil, []string{"", "org-1"}).OrgIDs)
+
+	clause, args = NewApplicationScope([]string{"sys-1"}, []string{"org-1"}).clause([]interface{}{"x"})
+	assert.Equal(t, " AND (a.system_id = ANY($2::text[]) OR (a.organization_id = ANY($3::text[]) AND a.system_id = ANY("+sharingSystems+")))", clause, "an assignment counts only on a system that shares its applications")
+	assert.Len(t, args, 3)
+}
+
+func TestEmptyScopeReadsNothing(t *testing.T) {
+	repo, mock, cleanup := setupAppRepoMock(t)
+	defer cleanup()
+
+	empty := NewApplicationScope(nil, nil)
+	apps, total, err := repo.List(context.Background(), empty, 1, 20, "", "", "", nil, nil, nil, nil, nil, nil, nil, nil, true)
+	require.NoError(t, err)
+	assert.Empty(t, apps)
+	assert.Equal(t, 0, total)
+
+	totals, err := repo.GetTotals(empty, true)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), totals.Total)
+
+	summary, err := repo.GetTypeSummary(empty, nil, true, 0, 0, "", "")
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), summary.Total)
+
+	types, err := repo.GetDistinctTypes(empty, true, nil)
+	require.NoError(t, err)
+	assert.Empty(t, types)
+
+	versions, err := repo.GetDistinctVersions(empty, true, nil)
+	require.NoError(t, err)
+	assert.Empty(t, versions)
+
+	points, _, _, err := repo.GetTrend(empty, 7)
+	require.NoError(t, err)
+	assert.Empty(t, points)
+
+	assert.NoError(t, mock.ExpectationsWereMet(), "an empty scope must not query")
+}
+
+func TestScopedTotalsCountAssignedApplications(t *testing.T) {
+	repo, mock, cleanup := setupAppRepoMock(t)
+	defer cleanup()
+
+	mock.ExpectQuery(`WHERE deleted_at IS NULL AND EXISTS .* AND \(a\.system_id = ANY\(\$1::text\[\]\) OR \(a\.organization_id = ANY\(\$2::text\[\]\) AND a\.system_id = ANY\(ARRAY\(SELECT shs\.id FROM systems shs WHERE shs\.share_applications`).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg()).
+		WillReturnRows(sqlmock.NewRows([]string{"total", "unassigned", "assigned", "with_errors", "by_type", "by_status"}).
+			AddRow(2, 0, 2, 0, []byte(`{"nethvoice":2}`), []byte(`{}`)))
+
+	totals, err := repo.GetTotals(NewApplicationScope(nil, []string{"org-1"}), true)
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), totals.Total)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }

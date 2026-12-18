@@ -257,7 +257,9 @@ function showSetNotesDrawer(application: Application) {
 function getKebabMenuItems(application: Application) {
   const items: NeDropdownItem[] = []
 
-  if (canManageApplications()) {
+  // an application seen only through its assignment is read-only: assigning
+  // it and its notes belong to whoever manages the hosting system
+  if (canManageApplications() && !application.system_restricted) {
     items.push({
       id: 'assignOrganization',
       label: application.organization?.logto_id
@@ -493,7 +495,7 @@ const goToApplicationDetails = (application: Application) => {
             </NeTableCell>
             <NeTableCell :data-label="$t('systems.system')">
               <SystemLogoAndLink
-                :system-id="item.system.id"
+                :system-id="item.system_restricted ? undefined : item.system.id"
                 :system-name="item.system.name"
                 system-type="ns8"
               />
@@ -516,7 +518,7 @@ const goToApplicationDetails = (application: Application) => {
                 </NeButton>
                 <!-- kebab menu -->
                 <NeDropdown
-                  v-if="canManageApplications()"
+                  v-if="getKebabMenuItems(item).length"
                   :items="getKebabMenuItems(item)"
                   :align-to-right="true"
                 />

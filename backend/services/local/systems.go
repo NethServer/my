@@ -422,6 +422,14 @@ func (s *LocalSystemsService) UpdateSystem(systemID string, request *models.Upda
 		}
 		system.UIURL = uiURL
 	}
+	sharingBefore := system.ShareApplications
+	if request.ShareApplications != nil {
+		system.ShareApplications = *request.ShareApplications
+	}
+	// the choice belongs to whoever managed the system: the new organization makes its own
+	if orgChanging {
+		system.ShareApplications = false
+	}
 
 	system.UpdatedAt = now
 
@@ -474,13 +482,16 @@ func (s *LocalSystemsService) UpdateSystem(systemID string, request *models.Upda
 	// Note: type and system_key are not modifiable
 	query := `
 		UPDATE systems
-		SET name = $2, organization_id = $3, custom_data = $4, notes = $5, updated_at = $6, ui_url = $7
+		SET name = $2, organization_id = $3, custom_data = $4, notes = $5, updated_at = $6, ui_url = $7, share_applications = $8
 		WHERE id = $1 AND deleted_at IS NULL
 	`
 
-	_, err = database.DB.Exec(query, systemID, system.Name, system.Organization.LogtoID, customDataJSON, system.Notes, now, system.UIURL)
+	_, err = database.DB.Exec(query, systemID, system.Name, system.Organization.LogtoID, customDataJSON, system.Notes, now, system.UIURL, system.ShareApplications)
 	if err != nil {
 		return nil, fmt.Errorf("failed to update system: %w", err)
+	}
+	if system.ShareApplications != sharingBefore {
+		cache.GetAppsCache().InvalidateAll()
 	}
 
 	// A reassigned system belongs to a different RBAC subtree: drop the

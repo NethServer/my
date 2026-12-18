@@ -2506,6 +2506,10 @@ components:
             default one, derived from fqdn and type: `https://{fqdn}/cluster-admin`
             for NethServer, `https://{fqdn}:9090` for NethSecurity.
           example: "https://firewall.example.com:8443"
+        share_applications:
+          type: boolean
+          description: When true, the applications running on this system are visible, read-only, to the hierarchy of the organization each one is assigned to. Set by whoever manages the system; reset to false when the system moves to another organization.
+          example: false
         created_at:
           type: string
           format: date-time
@@ -2820,6 +2824,10 @@ components:
             back to the default derived from fqdn and type. An invalid value
             returns 400 with the validation error `ui_url` / `invalid`.
           example: "https://firewall.example.com:8443"
+        share_applications:
+          type: boolean
+          description: Show the applications of this system, read-only, to the hierarchy of the organization each one is assigned to. Omitted keeps the current choice.
+          example: true
 
     # Entitlements schemas
     EntitlementCatalogItem:
@@ -3193,12 +3201,16 @@ components:
           type: integer
           description: Alerts of the customer assigned to users outside the new hierarchy, released by the transfer
           example: 1
+        applications_count:
+          type: integer
+          description: "Applications shared with the manager the customer leaves, unassigned by the transfer: those assigned to the customer that run on systems of that manager's hierarchy, and those running on the customer's systems assigned to it"
+          example: 1
         warnings:
           type: array
           description: |
             Steps that could not be checked or applied: `silences_unavailable`
             (preview), `renewals_not_stopped`, `assignments_not_released`,
-            `silences_not_cleared`, `handover_not_silenced`,
+            `applications_not_unassigned`, `silences_not_cleared`, `handover_not_silenced`,
             `handover_not_cleared` (transfer).
           items:
             type: string
@@ -3236,11 +3248,16 @@ components:
           type: integer
           description: Alerts of the reseller and of its customers assigned to users outside the new hierarchy, released by the transfer
           example: 1
+        applications_count:
+          type: integer
+          description: "Applications shared with the distributor the reseller leaves, unassigned by the transfer: those assigned to the reseller or its customers that run on systems of that distributor's hierarchy, and those running on their systems assigned to it"
+          example: 1
         warnings:
           type: array
           description: |
             Steps that could not be applied by the transfer:
-            `renewals_not_stopped`, `assignments_not_released`.
+            `renewals_not_stopped`, `assignments_not_released`,
+            `applications_not_unassigned`.
           items:
             type: string
 
@@ -3924,6 +3941,10 @@ components:
           example: "org_dist001"
         system:
           $ref: '#/components/schemas/ApplicationSystemSummary'
+        system_restricted:
+          type: boolean
+          description: Present and true when the application is visible only because it is assigned to an organization of the caller's hierarchy and its hosting system, which belongs to someone else, shares its applications (`share_applications`, e.g. a cluster hosting a service sold to other organizations). The application is read-only for the caller; the system cannot be opened, and what belongs to the system's hierarchy is not returned (`notes`, `node_label`, `backup_data` and `services_data` are null).
+          example: true
         organization:
           $ref: '#/components/schemas/OrganizationSummary'
         suggested_organization:
@@ -4021,6 +4042,10 @@ components:
           example: {"has_errors": true, "error_count": 1, "services": [{"name": "NethVoice CTI server", "status": "error", "error": "is not running", "since": "2025-09-16T23:10:00Z"}]}
         system:
           $ref: '#/components/schemas/ApplicationSystemSummary'
+        system_restricted:
+          type: boolean
+          description: Present and true when the application is visible only because it is assigned to an organization of the caller's hierarchy and its hosting system, which belongs to someone else, shares its applications (`share_applications`, e.g. a cluster hosting a service sold to other organizations). The application is read-only for the caller; the system cannot be opened, and what belongs to the system's hierarchy is not returned (`notes`, `node_label`, `backup_data` and `services_data` are null).
+          example: true
         organization:
           $ref: '#/components/schemas/OrganizationSummary'
         suggested_organization:
@@ -10895,7 +10920,9 @@ paths:
         `custom_data.createdBy` moves to the Owner organization, so the
         distributor that manages it drops it — and the customers under it — from
         its scope, and the alerting config chain stops inheriting that
-        distributor's layer.
+        distributor's layer. The applications the promoted organization and its
+        customers share with that distributor are unassigned, in both
+        directions (`applications_unassigned`).
 
         Members get the `Distributor` organization role in place of `Reseller`,
         so each of them picks up the new level at the next login or token
@@ -10957,6 +10984,10 @@ paths:
                         type: integer
                         description: Members whose Logto organization role moved from Reseller to Distributor
                         example: 3
+                      applications_unassigned:
+                        type: integer
+                        description: "Applications the promoted organization and its customers shared with the distributor they leave, unassigned by the promotion: those assigned to them on systems of that distributor's hierarchy, and those on their systems assigned to it"
+                        example: 1
                       warnings:
                         type: array
                         description: Best-effort steps that did not confirm and need an operator check
@@ -17916,7 +17947,10 @@ paths:
         - Backend - Applications
       summary: /applications - List applications
       description: |
-        Get list of system applications visible to the user based on hierarchical organization permissions.
+        Get list of system applications visible to the user based on hierarchical organization permissions:
+        those on a system of the user's hierarchy, and those assigned to an organization of it when their
+        system belongs to someone else and shares its applications (`share_applications` on the system;
+        `system_restricted` is then true and the application is read-only).
         Supports filtering by type, version, system, organization, and status.
 
         **Query String Examples:**
@@ -18657,7 +18691,7 @@ paths:
       tags:
         - Backend - Applications
       summary: /applications/{id} - Update application
-      description: Update an application's notes (other fields are read-only and populated from inventory)
+      description: Update an application's notes (other fields are read-only and populated from inventory). Only callers who see the hosting system can write the notes; an application seen only through its assignment (`system_restricted`) returns 403, as it does on assign, unassign and delete.
       parameters:
         - name: id
           in: path
