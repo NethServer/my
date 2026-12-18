@@ -1,10 +1,13 @@
 name: PR - Remove Redirect URIs from Logto
 
-# pull_request_target: a PR closed and deleted in the same breath has no merge
-# ref, so a plain pull_request workflow never gets a run.
+# A PR closed and deleted in the same breath gets no pull_request run: the
+# nightly schedule sweeps whatever that leaves behind.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
 
 permissions:
   issues: write
@@ -81,7 +84,7 @@ jobs:
           echo "removed=$REMOVED" >> $GITHUB_OUTPUT
 
           if [ "$(echo "$REMOVED" | jq 'length')" -eq 0 ]; then
-            echo "ℹ️ No redirect URIs to remove for PR #${{ steps.pr.outputs.number }}"
+            echo "ℹ️ No redirect URIs to remove"
             exit 0
           fi
 
@@ -119,7 +122,7 @@ jobs:
           fi
 
       - name: Comment on PR
-        if: steps.remove.outputs.removed != '[]'
+        if: github.event_name == 'pull_request' && steps.remove.outputs.removed != '[]'
         uses: actions/github-script@v7
         env:
           REMOVED: ${{ steps.remove.outputs.removed }}
