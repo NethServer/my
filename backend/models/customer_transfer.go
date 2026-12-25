@@ -55,10 +55,12 @@ type CustomerTransferPlan struct {
 	RenewalsStopping     int                          `json:"renewals_stopping"`
 	SilencesCount        int                          `json:"silences_count"`
 	AssignmentsCount     int                          `json:"assignments_count"`
+	ApplicationsCount    int                          `json:"applications_count"`
 	Warnings             []string                     `json:"warnings,omitempty"`
 	systemKeys           []string
 	stoppingEntitlements []string
 	keepOrgIDs           []string
+	leavingOrgID         string
 }
 
 // SystemKeys, StoppingEntitlements and KeepOrgIDs carry the plan internals
@@ -73,3 +75,10 @@ func (p *CustomerTransferPlan) SetInternals(systemKeys, stoppingEntitlements, ke
 	p.stoppingEntitlements = stoppingEntitlements
 	p.keepOrgIDs = keepOrgIDs
 }
+
+// LeavingOrgID is the top organization that stops managing the moved
+// organizations, "" when the move keeps every manager above them.
+func (p *CustomerTransferPlan) LeavingOrgID() string { return p.leavingOrgID }
+
+// SetLeavingOrgID records the organization LeavingOrgID returns.
+func (p *CustomerTransferPlan) SetLeavingOrgID(id string) { p.leavingOrgID = id }

@@ -87,18 +87,21 @@ type System struct {
 	Notes           string            `json:"notes" structs:"notes"`
 	// UIURL is the address of the web interface set by an admin; nil means the
 	// default one, which DefaultUIURL derives from FQDN and Type
-	UIURL            *string       `json:"ui_url" structs:"ui_url"`
-	CreatedAt        time.Time     `json:"created_at" structs:"created_at"`
-	UpdatedAt        time.Time     `json:"updated_at" structs:"updated_at"`
-	DeletedAt        *time.Time    `json:"deleted_at" structs:"deleted_at"`                   // Soft delete timestamp
-	RegisteredAt     *time.Time    `json:"registered_at" structs:"registered_at"`             // Registration timestamp
-	UnregisteredAt   *time.Time    `json:"unregistered_at" structs:"unregistered_at"`         // Terminal: the system gave up its credentials
-	SuspendedAt      *time.Time    `json:"suspended_at" structs:"suspended_at"`               // Suspension timestamp
-	SuspendedByOrgID *string       `json:"suspended_by_org_id" structs:"suspended_by_org_id"` // Organization that caused cascade suspension
-	DeletedByOrgID   *string       `json:"deleted_by_org_id" structs:"deleted_by_org_id"`     // Organization that caused cascade soft-deletion
-	CreatedBy        SystemCreator `json:"created_by" structs:"created_by"`
-	LastHeartbeat    *time.Time    `json:"last_heartbeat,omitempty"` // Last heartbeat timestamp
-	LastInventory    *time.Time    `json:"last_inventory,omitempty"` // Last inventory timestamp (NULL = never received)
+	UIURL *string `json:"ui_url" structs:"ui_url"`
+	// ShareApplications shows the applications of this system, read-only, to
+	// the hierarchy of the organization each one is assigned to
+	ShareApplications bool          `json:"share_applications" structs:"share_applications"`
+	CreatedAt         time.Time     `json:"created_at" structs:"created_at"`
+	UpdatedAt         time.Time     `json:"updated_at" structs:"updated_at"`
+	DeletedAt         *time.Time    `json:"deleted_at" structs:"deleted_at"`                   // Soft delete timestamp
+	RegisteredAt      *time.Time    `json:"registered_at" structs:"registered_at"`             // Registration timestamp
+	UnregisteredAt    *time.Time    `json:"unregistered_at" structs:"unregistered_at"`         // Terminal: the system gave up its credentials
+	SuspendedAt       *time.Time    `json:"suspended_at" structs:"suspended_at"`               // Suspension timestamp
+	SuspendedByOrgID  *string       `json:"suspended_by_org_id" structs:"suspended_by_org_id"` // Organization that caused cascade suspension
+	DeletedByOrgID    *string       `json:"deleted_by_org_id" structs:"deleted_by_org_id"`     // Organization that caused cascade soft-deletion
+	CreatedBy         SystemCreator `json:"created_by" structs:"created_by"`
+	LastHeartbeat     *time.Time    `json:"last_heartbeat,omitempty"` // Last heartbeat timestamp
+	LastInventory     *time.Time    `json:"last_inventory,omitempty"` // Last inventory timestamp (NULL = never received)
 
 	// First contact timestamps, populated by the single-system read only
 	// (GetByID): they need per-system lookups that a list query cannot
@@ -177,6 +180,8 @@ type UpdateSystemRequest struct {
 	Notes          string            `json:"notes" structs:"notes"`
 	// UIURL: omitted keeps the current address, empty goes back to the default
 	UIURL *string `json:"ui_url,omitempty" structs:"ui_url"`
+	// ShareApplications: omitted keeps the current choice
+	ShareApplications *bool `json:"share_applications,omitempty" structs:"share_applications"`
 }
 
 // RegisterSystemRequest represents the request payload for registering a system

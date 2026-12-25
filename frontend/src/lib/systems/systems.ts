@@ -65,6 +65,8 @@ export const EditSystemSchema = v.object({
       v.check(isValidUiUrl, 'systems.ui_url_invalid'),
     ),
   ),
+  // omitted keeps the current choice
+  share_applications: v.optional(v.boolean()),
 })
 
 export const SystemSchema = v.object({

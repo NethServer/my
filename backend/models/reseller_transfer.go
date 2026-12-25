@@ -24,10 +24,12 @@ type ResellerTransferPlan struct {
 	Addons               []CustomerTransferAddon      `json:"addons"`
 	RenewalsStopping     int                          `json:"renewals_stopping"`
 	AssignmentsCount     int                          `json:"assignments_count"`
+	ApplicationsCount    int                          `json:"applications_count"`
 	Warnings             []string                     `json:"warnings,omitempty"`
 	subtreeOrgIDs        []string
 	stoppingEntitlements []string
 	keepOrgIDs           []string
+	leavingOrgID         string
 }
 
 // SubtreeOrgIDs, StoppingEntitlements and KeepOrgIDs carry the plan internals
@@ -42,3 +44,10 @@ func (p *ResellerTransferPlan) SetInternals(subtreeOrgIDs, stoppingEntitlements,
 	p.stoppingEntitlements = stoppingEntitlements
 	p.keepOrgIDs = keepOrgIDs
 }
+
+// LeavingOrgID is the top organization that stops managing the moved
+// organizations, "" when the move keeps every manager above them.
+func (p *ResellerTransferPlan) LeavingOrgID() string { return p.leavingOrgID }
+
+// SetLeavingOrgID records the organization LeavingOrgID returns.
+func (p *ResellerTransferPlan) SetLeavingOrgID(id string) { p.leavingOrgID = id }
