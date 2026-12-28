@@ -29,7 +29,13 @@ const { t } = useI18n()
 const loginStore = useLoginStore()
 const { state: applicationDetail } = useApplicationDetail()
 
-const systemId = computed(() => applicationDetail.value.data?.system.id ?? '')
+// The hosting system of an application seen only through its assignment
+// cannot be opened: no link and no inventory request
+const systemId = computed(() =>
+  applicationDetail.value.data?.system_restricted
+    ? ''
+    : (applicationDetail.value.data?.system.id ?? ''),
+)
 
 // Same key as the system detail page, so the two views share the cache
 const { state: latestInventory } = useQuery({
@@ -148,7 +154,7 @@ const isLoading = computed(
           </template>
           <template #data>
             <SystemLogoAndLink
-              :system-id="applicationDetail.data.system.id"
+              :system-id="systemId || undefined"
               :system-name="applicationDetail.data.system.name"
               system-type="ns8"
               size="xs"

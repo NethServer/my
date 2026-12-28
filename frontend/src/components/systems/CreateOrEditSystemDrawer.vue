@@ -15,6 +15,7 @@ import {
   NeSkeleton,
   NeTextArea,
   NeFormItemLabel,
+  NeToggle,
   NeTooltip,
 } from '@nethesis/vue-components'
 import OrganizationCombobox from '@/components/organizations/OrganizationCombobox.vue'
@@ -141,6 +142,7 @@ const notes = ref('')
 const notesRef = useTemplateRef<HTMLInputElement>('notesRef')
 const uiUrl = ref('')
 const uiUrlRef = useTemplateRef<HTMLInputElement>('uiUrlRef')
+const shareApplications = ref(false)
 const createdByOrganizationId = ref('')
 const validationIssues = ref<Record<string, string[]>>({})
 const step = ref<'create' | 'secret'>('create')
@@ -208,6 +210,9 @@ const openSystemLabel = computed(() =>
     : t('system_detail.open_system'),
 )
 
+// Applications are detected on NethServer only
+const isShareApplicationsShown = computed(() => !!currentSystem?.id && currentSystem.type === 'ns8')
+
 const saving = computed(() => {
   return createSystemLoading.value || editSystemLoading.value
 })
@@ -257,6 +262,7 @@ function onShow() {
     name.value = currentSystem.name
     notes.value = currentSystem.notes || ''
     uiUrl.value = currentSystem.ui_url || ''
+    shareApplications.value = currentSystem.share_applications ?? false
     organizationId.value = currentSystem.organization.logto_id || ''
     createdByOrganizationId.value = ''
   } else {
@@ -266,6 +272,7 @@ function onShow() {
     organizationId.value = isUserCustomer() ? loginStore.userInfo?.organization_id || '' : ''
     notes.value = ''
     uiUrl.value = ''
+    shareApplications.value = false
     createdByOrganizationId.value = ''
   }
 }
@@ -299,6 +306,7 @@ async function saveSystem() {
       // sent only while the field is shown, so that it never clears an address
       // the user could not see
       ...(isUiUrlShown.value ? { ui_url: uiUrl.value.trim() } : {}),
+      ...(isShareApplicationsShown.value ? { share_applications: shareApplications.value } : {}),
     }
 
     if (validateForm(EditSystemSchema, systemToEdit, validationIssues, fieldRefs)) {
@@ -465,6 +473,22 @@ function copySecretAndCloseDrawer() {
               </NeTooltip>
             </template>
           </NeTextInput>
+          <!-- applications visible to the companies they are assigned to -->
+          <template v-if="isShareApplicationsShown">
+            <NeToggle
+              v-model="shareApplications"
+              :top-label="$t('systems.share_applications_label')"
+              :label="
+                shareApplications
+                  ? $t('systems.share_applications_on')
+                  : $t('systems.share_applications_off')
+              "
+              :disabled="saving"
+            />
+            <p class="text-tertiary-neutral text-sm">
+              {{ $t('systems.share_applications_helper') }}
+            </p>
+          </template>
           <!-- created on behalf of (owner/distributor only, on create) -->
           <CreatedOnBehalfOfCombobox
             v-if="!currentSystem && canSetCreatedByOrganization && hasAttributableOrganizations"

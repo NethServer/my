@@ -39,26 +39,53 @@ func (s *LocalApplicationsService) GetApplications(
 	filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses []string,
 	certifications, userDomains []string,
 ) ([]*models.Application, int, error) {
-	// Owner can access all systems - pass nil to skip RBAC filtering in query
-	var allowedSystemIDs []string
-	if !models.IsGlobalOrgRole(userOrgRole) {
-		var err error
-		allowedSystemIDs, err = s.getAllowedSystemIDs(userOrgRole, userOrgID)
-		if err != nil {
-			return nil, 0, fmt.Errorf("failed to get allowed systems: %w", err)
-		}
+	scope, err := s.ApplicationScope(userOrgRole, userOrgID)
+	if err != nil {
+		return nil, 0, err
 	}
 
 	// Only show user-facing applications
-	return s.repo.List(
+	apps, total, err := s.repo.List(
 		ctx,
-		allowedSystemIDs,
+		scope,
 		page, pageSize,
 		search, sortBy, sortDirection,
 		filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses,
 		certifications, userDomains,
 		true, // userFacingOnly
 	)
+	if err != nil {
+		return nil, 0, err
+	}
+	markRestrictedSystems(apps, scope)
+	return apps, total, nil
+}
+
+// markRestrictedSystems flags the applications the scope reaches only
+// through their assignment, so the UI does not link their system, and drops
+// what belongs to the hosting system's hierarchy: notes, node label, backup
+// and services data.
+func markRestrictedSystems(apps []*models.Application, scope *entities.ApplicationScope) {
+	if scope == nil {
+		return
+	}
+	reachable := make(map[string]bool, len(scope.SystemIDs))
+	for _, id := range scope.SystemIDs {
+		reachable[id] = true
+	}
+	for _, app := range apps {
+		restrictSystem(app, !reachable[app.SystemID])
+	}
+}
+
+func restrictSystem(app *models.Application, restricted bool) {
+	app.SystemRestricted = restricted
+	if restricted {
+		app.Notes = nil
+		app.NodeLabel = nil
+		app.BackupData = nil
+		app.ServicesData = nil
+	}
 }
 
 // GetApplication retrieves a single application by ID with access validation
@@ -68,10 +95,11 @@ func (s *LocalApplicationsService) GetApplication(id, userOrgRole, userOrgID str
 		return nil, err
 	}
 
-	// Validate user has access to the system this application belongs to
-	if !s.canAccessSystem(app.SystemID, userOrgRole, userOrgID) {
+	onSystem := s.canAccessSystem(app.SystemID, userOrgRole, userOrgID)
+	if !onSystem && !s.sharedWithHierarchy(app, userOrgRole, userOrgID) {
 		return nil, fmt.Errorf("access denied: user cannot access this application")
 	}
+	restrictSystem(app, !onSystem)
 
 	// here, so that every response carrying the application has them: the
 	// detail, and the update, assign and unassign results
@@ -88,6 +116,7 @@ func (s *LocalApplicationsService) UpdateApplication(id string, req *models.Upda
 		return err
 	}
 
+	// notes are shared with the hosting system's hierarchy: only it writes them
 	if !s.canAccessSystem(app.SystemID, userOrgRole, userOrgID) {
 		return fmt.Errorf("access denied: user cannot modify this application")
 	}
@@ -212,17 +241,12 @@ func (s *LocalApplicationsService) GetApplicationTotals(userOrgRole, userOrgID s
 		return &cached, nil
 	}
 
-	// Owner can access all systems - pass nil to skip RBAC filtering
-	var allowedSystemIDs []string
-	if !models.IsGlobalOrgRole(userOrgRole) {
-		var err error
-		allowedSystemIDs, err = s.getAllowedSystemIDs(userOrgRole, userOrgID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get allowed systems: %w", err)
-		}
+	scope, err := s.ApplicationScope(userOrgRole, userOrgID)
+	if err != nil {
+		return nil, err
 	}
 
-	result, err := s.repo.GetTotals(allowedSystemIDs, true) // userFacingOnly
+	result, err := s.repo.GetTotals(scope, true) // userFacingOnly
 	if err != nil {
 		return nil, err
 	}
@@ -239,17 +263,12 @@ func (s *LocalApplicationsService) GetApplicationTypes(userOrgRole, userOrgID st
 		return cached, nil
 	}
 
-	// Owner can access all systems - pass nil to skip RBAC filtering
-	var allowedSystemIDs []string
-	if !models.IsGlobalOrgRole(userOrgRole) {
-		var err error
-		allowedSystemIDs, err = s.getAllowedSystemIDs(userOrgRole, userOrgID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get allowed systems: %w", err)
-		}
+	scope, err := s.ApplicationScope(userOrgRole, userOrgID)
+	if err != nil {
+		return nil, err
 	}
 
-	result, err := s.repo.GetDistinctTypes(allowedSystemIDs, true, nil)
+	result, err := s.repo.GetDistinctTypes(scope, true, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -266,17 +285,12 @@ func (s *LocalApplicationsService) GetApplicationVersions(userOrgRole, userOrgID
 		return cached, nil
 	}
 
-	// Owner can access all systems - pass nil to skip RBAC filtering
-	var allowedSystemIDs []string
-	if !models.IsGlobalOrgRole(userOrgRole) {
-		var err error
-		allowedSystemIDs, err = s.getAllowedSystemIDs(userOrgRole, userOrgID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get allowed systems: %w", err)
-		}
+	scope, err := s.ApplicationScope(userOrgRole, userOrgID)
+	if err != nil {
+		return nil, err
 	}
 
-	result, err := s.repo.GetDistinctVersions(allowedSystemIDs, true, nil)
+	result, err := s.repo.GetDistinctVersions(scope, true, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -285,19 +299,14 @@ func (s *LocalApplicationsService) GetApplicationVersions(userOrgRole, userOrgID
 	return result, nil
 }
 
-// GetApplicationTotalsWithIDs returns statistics using pre-computed system IDs (avoids re-resolving RBAC)
-func (s *LocalApplicationsService) GetApplicationTotalsWithIDs(allowedSystemIDs []string) (*models.ApplicationTotals, error) {
-	return s.repo.GetTotals(allowedSystemIDs, true)
+// GetApplicationTypesWithScope returns distinct types using a pre-computed scope
+func (s *LocalApplicationsService) GetApplicationTypesWithScope(scope *entities.ApplicationScope, certifications []string) ([]models.ApplicationType, error) {
+	return s.repo.GetDistinctTypes(scope, true, certifications)
 }
 
-// GetApplicationTypesWithIDs returns distinct types using pre-computed system IDs
-func (s *LocalApplicationsService) GetApplicationTypesWithIDs(allowedSystemIDs []string, certifications []string) ([]models.ApplicationType, error) {
-	return s.repo.GetDistinctTypes(allowedSystemIDs, true, certifications)
-}
-
-// GetApplicationVersionsWithIDs returns distinct versions using pre-computed system IDs
-func (s *LocalApplicationsService) GetApplicationVersionsWithIDs(allowedSystemIDs []string, certifications []string) (map[string]entities.ApplicationVersionGroup, error) {
-	return s.repo.GetDistinctVersions(allowedSystemIDs, true, certifications)
+// GetApplicationVersionsWithScope returns distinct versions using a pre-computed scope
+func (s *LocalApplicationsService) GetApplicationVersionsWithScope(scope *entities.ApplicationScope, certifications []string) (map[string]entities.ApplicationVersionGroup, error) {
+	return s.repo.GetDistinctVersions(scope, true, certifications)
 }
 
 // GetApplicationsTrend returns trend data for applications over a specified period
@@ -305,22 +314,60 @@ func (s *LocalApplicationsService) GetApplicationsTrend(userOrgRole, userOrgID s
 	Date  string
 	Count int
 }, int, int, error) {
-	// Owner can access all systems - pass nil to skip RBAC filtering
-	var allowedSystemIDs []string
-	if !models.IsGlobalOrgRole(userOrgRole) {
-		var err error
-		allowedSystemIDs, err = s.getAllowedSystemIDs(userOrgRole, userOrgID)
-		if err != nil {
-			return nil, 0, 0, fmt.Errorf("failed to get allowed systems: %w", err)
-		}
+	scope, err := s.ApplicationScope(userOrgRole, userOrgID)
+	if err != nil {
+		return nil, 0, 0, err
 	}
 
-	return s.repo.GetTrend(allowedSystemIDs, period)
+	return s.repo.GetTrend(scope, period)
 }
 
 // =============================================================================
 // PRIVATE HELPER METHODS
 // =============================================================================
+
+// ApplicationScope returns the applications the user may see: those on a
+// system of their hierarchy and, on the systems that share their
+// applications, those assigned to an organization of it. Global roles get
+// nil, which applies no filter.
+func (s *LocalApplicationsService) ApplicationScope(userOrgRole, userOrgID string) (*entities.ApplicationScope, error) {
+	if models.IsGlobalOrgRole(userOrgRole) {
+		return nil, nil
+	}
+	systemIDs, err := s.GetAllowedSystemIDs(userOrgRole, userOrgID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get allowed systems: %w", err)
+	}
+	orgIDs, err := s.GetAllowedOrganizationIDs(userOrgRole, userOrgID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get allowed organizations: %w", err)
+	}
+	return entities.NewApplicationScope(systemIDs, orgIDs), nil
+}
+
+// sharedWithHierarchy is the single-application form of the assignment side
+// of ApplicationScope: read access only, every write stays on canAccessSystem.
+func (s *LocalApplicationsService) sharedWithHierarchy(app *models.Application, userOrgRole, userOrgID string) bool {
+	if app.OrganizationID == nil || *app.OrganizationID == "" {
+		return false
+	}
+	var shared bool
+	if err := database.DB.QueryRow(`
+		SELECT share_applications FROM systems WHERE id = $1 AND deleted_at IS NULL
+	`, app.SystemID).Scan(&shared); err != nil || !shared {
+		return false
+	}
+	allowedOrgIDs, err := s.getAllowedOrganizationIDs(userOrgRole, userOrgID)
+	if err != nil {
+		return false
+	}
+	for _, id := range allowedOrgIDs {
+		if id == *app.OrganizationID {
+			return true
+		}
+	}
+	return false
+}
 
 // GetAllowedSystemIDs returns list of system IDs the user can access based on hierarchy.
 // Results are cached for performance (5-minute TTL).
@@ -372,11 +419,6 @@ func (s *LocalApplicationsService) GetAllowedSystemIDs(userOrgRole, userOrgID st
 	rbac.SetSystemIDs(normalizedRole, userOrgID, systemIDs)
 
 	return systemIDs, nil
-}
-
-// getAllowedSystemIDs is a private alias for backward compatibility within the service
-func (s *LocalApplicationsService) getAllowedSystemIDs(userOrgRole, userOrgID string) ([]string, error) {
-	return s.GetAllowedSystemIDs(userOrgRole, userOrgID)
 }
 
 // GetAllowedOrganizationIDs returns list of organization IDs the user can access.
@@ -600,21 +642,17 @@ func (s *LocalApplicationsService) getOrganizationType(orgID string) (string, er
 
 // GetApplicationTypeSummary returns applications grouped by type, optionally filtered by organization
 func (s *LocalApplicationsService) GetApplicationTypeSummary(userOrgRole, userOrgID, organizationID, systemID string, includeHierarchy bool, page, pageSize int, sortBy, sortDirection string) (*models.ApplicationTypeSummary, error) {
-	// Owner can access all systems - pass nil to skip RBAC filtering
-	var allowedSystemIDs []string
-	if !models.IsGlobalOrgRole(userOrgRole) {
-		var err error
-		allowedSystemIDs, err = s.getAllowedSystemIDs(userOrgRole, userOrgID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get allowed systems: %w", err)
-		}
+	scope, err := s.ApplicationScope(userOrgRole, userOrgID)
+	if err != nil {
+		return nil, err
 	}
 
-	// If a specific system_id is requested, validate it's in the allowed set and restrict to it
+	// A specific system must be in the user's hierarchy; its applications
+	// are then all visible, whoever they are assigned to.
 	if systemID != "" {
-		if allowedSystemIDs != nil {
+		if scope != nil {
 			found := false
-			for _, id := range allowedSystemIDs {
+			for _, id := range scope.SystemIDs {
 				if id == systemID {
 					found = true
 					break
@@ -624,7 +662,7 @@ func (s *LocalApplicationsService) GetApplicationTypeSummary(userOrgRole, userOr
 				return nil, fmt.Errorf("access denied: system not in user hierarchy")
 			}
 		}
-		allowedSystemIDs = []string{systemID}
+		scope = entities.NewApplicationScope([]string{systemID}, nil)
 	}
 
 	var orgIDsToFilter []string
@@ -678,7 +716,7 @@ func (s *LocalApplicationsService) GetApplicationTypeSummary(userOrgRole, userOr
 	}
 	// If organizationID is empty, orgIDsToFilter stays nil -> no org filter, all apps on allowed systems
 
-	return s.repo.GetTypeSummary(allowedSystemIDs, orgIDsToFilter, true, page, pageSize, sortBy, sortDirection) // userFacingOnly
+	return s.repo.GetTypeSummary(scope, orgIDsToFilter, true, page, pageSize, sortBy, sortDirection) // userFacingOnly
 }
 
 // getChildOrganizationIDs returns the given org plus all its children in the

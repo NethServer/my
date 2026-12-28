@@ -243,6 +243,7 @@ The promotion:
 - Moves the organization up one tier: it becomes a distributor, attached to the Owner organization
 - **Keeps its own customers, users and systems** -- nothing is detached
 - **Removes the former distributor's access** to that branch, which is the point of the operation
+- **Unassigns the applications shared with the former distributor**, in both directions: those assigned to the branch that run on the distributor's systems (NethVoice SaaS instances included, which the Owner assigns again if needed), and those on the branch's systems assigned to the distributor's side
 - Leaves a trace: the organization records that it was promoted, and by whom
 
 Requirements:

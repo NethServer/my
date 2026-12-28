@@ -46,6 +46,7 @@ export interface TransferPlan {
   renewals_stopping: number
   silences_count?: number
   assignments_count: number
+  applications_count?: number
   warnings?: string[]
 }
 
@@ -73,6 +74,7 @@ export interface BulkTransferEffects {
   renewalsStopping: number
   silencesCount: number
   assignmentsCount: number
+  applicationsCount: number
   // codes the preview could not settle, such as silences_unavailable when the
   // alerting service did not answer
   warnings: string[]
@@ -106,6 +108,7 @@ const toEffects = (plan: TransferPlan): BulkTransferEffects => ({
   renewalsStopping: plan.renewals_stopping,
   silencesCount: plan.silences_count ?? 0,
   assignmentsCount: plan.assignments_count,
+  applicationsCount: plan.applications_count ?? 0,
   warnings: plan.warnings ?? [],
 })
 

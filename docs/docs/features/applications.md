@@ -46,6 +46,10 @@ Click on an application to view its detailed information:
 
 Assignment controls which organization has visibility and management access to the application.
 
+An application is visible to whoever sees the system hosting it. Whoever manages a system can also turn on **Application visibility** in the system settings: the applications of that system then become visible to the organizations they are assigned to, and to whoever manages those organizations. This is meant for a system that hosts a service for others, such as a NethVoice SaaS instance on a Nethesis cluster or a distributor's cluster serving its resellers: once the instance is assigned to you or to one of your customers it shows up in your applications. You can only look at it: you cannot open its system, assign or unassign it, see or edit its notes, or delete it. All of that stays with whoever manages the system, and the option goes back to off when the system moves to another organization.
+
+When a customer or reseller moves to another manager, what it shares with the manager it leaves is unassigned, in both directions: the applications assigned to it that run on systems of that manager or of its other organizations, and the applications on its own systems assigned to them. The transfer preview counts them, and promoting a reseller to distributor applies the same rule to the distributor it leaves. Assignments made by an organization that stays above it are kept, since it still sees both sides.
+
 :::note
 An application is assigned to **one** organization at a time, not to several. Assigning it elsewhere replaces the previous assignment.
 :::

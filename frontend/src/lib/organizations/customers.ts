@@ -279,6 +279,7 @@ export interface CustomerTransferPlan {
   renewals_stopping: number
   silences_count: number
   assignments_count: number
+  applications_count?: number
   warnings?: string[]
 }
 

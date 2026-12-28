@@ -43,6 +43,10 @@ Cliccando su un'applicazione si accede alle sue informazioni di dettaglio:
 
 L'assegnazione controlla quale organizzazione ha visibilità e gestione su quell'applicazione.
 
+Un'applicazione la vede chi vede il sistema che la ospita. Chi gestisce un sistema può inoltre attivare **Visibilità delle applicazioni** nelle impostazioni del sistema: le applicazioni di quel sistema diventano allora visibili alle organizzazioni a cui sono assegnate e a chi le gestisce. Serve per un sistema che ospita un servizio per altri, come un'istanza NethVoice SaaS su un cluster Nethesis o il cluster di un distributore che serve i suoi rivenditori: appena l'istanza viene assegnata a te o a un tuo cliente compare tra le tue applicazioni. Puoi solo consultarla: non puoi aprirne il sistema, assegnarla o rimuoverne l'assegnazione, vederne o modificarne le note, né eliminarla. Tutto questo resta a chi gestisce il sistema, e l'opzione torna disattivata quando il sistema passa a un'altra organizzazione.
+
+Quando un cliente o un rivenditore passa a un altro gestore, ciò che condivide con il gestore che lascia torna non assegnato, in entrambi i versi: le applicazioni assegnate a lui che girano su sistemi di quel gestore o delle sue altre organizzazioni, e le applicazioni sui suoi sistemi assegnate a loro. L'anteprima del trasferimento le conta, e la promozione di un rivenditore a distributore applica la stessa regola al distributore che lascia. Le assegnazioni fatte da un'organizzazione che resta sopra di lui rimangono, perché quella vede comunque entrambi i lati.
+
 :::note
 Un'applicazione è assegnata a **una sola** organizzazione alla volta, non a più organizzazioni. Assegnarla a un'altra sostituisce l'assegnazione precedente.
 :::

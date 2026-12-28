@@ -41,16 +41,11 @@ func GetApplicationFilters(c *gin.Context) {
 
 	appsService := local.NewApplicationsService()
 
-	// Owner can access everything - pass nil to skip RBAC filtering in queries
-	var allowedSystemIDs []string
-	if !models.IsGlobalOrgRole(userOrgRole) {
-		var err error
-		allowedSystemIDs, err = appsService.GetAllowedSystemIDs(userOrgRole, userOrgID)
-		if err != nil {
-			logger.Error().Err(err).Str("user_id", userID).Msg("Failed to get allowed systems for filters")
-			c.JSON(http.StatusInternalServerError, response.InternalServerError("failed to resolve access", nil))
-			return
-		}
+	scope, err := appsService.ApplicationScope(userOrgRole, userOrgID)
+	if err != nil {
+		logger.Error().Err(err).Str("user_id", userID).Msg("Failed to resolve application scope for filters")
+		c.JSON(http.StatusInternalServerError, response.InternalServerError("failed to resolve access", nil))
+		return
 	}
 
 	var (
@@ -65,12 +60,12 @@ func GetApplicationFilters(c *gin.Context) {
 
 	go func() {
 		defer wg.Done()
-		types, errTypes = appsService.GetApplicationTypesWithIDs(allowedSystemIDs, certifications)
+		types, errTypes = appsService.GetApplicationTypesWithScope(scope, certifications)
 	}()
 
 	go func() {
 		defer wg.Done()
-		versions, errVersions = appsService.GetApplicationVersionsWithIDs(allowedSystemIDs, certifications)
+		versions, errVersions = appsService.GetApplicationVersionsWithScope(scope, certifications)
 	}()
 
 	wg.Wait()

@@ -246,6 +246,7 @@ La promozione:
 - Sposta l'organizzazione di un livello: diventa un distributore, agganciato all'organizzazione Owner
 - **Mantiene i propri clienti, utenti e sistemi**: non viene staccato nulla
 - **Toglie l'accesso al distributore precedente** su quel ramo, che è il senso dell'operazione
+- **Toglie l'assegnazione alle applicazioni condivise con il distributore precedente**, in entrambi i versi: quelle assegnate al ramo che girano sui sistemi del distributore (comprese le istanze NethVoice SaaS, che l'Owner riassegna se serve) e quelle sui sistemi del ramo assegnate al lato del distributore
 - Lascia una traccia: l'organizzazione registra di essere stata promossa, e da chi
 
 Requisiti:

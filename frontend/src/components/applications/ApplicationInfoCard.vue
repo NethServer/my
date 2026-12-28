@@ -59,7 +59,9 @@ function getKebabMenuItems() {
     return items
   }
 
-  if (canManageApplications()) {
+  // an application seen only through its assignment is read-only: assigning
+  // it and its notes belong to whoever manages the hosting system
+  if (canManageApplications() && !application.system_restricted) {
     items.push({
       id: 'assignOrganization',
       label: application.organization?.logto_id
@@ -94,7 +96,7 @@ function getKebabMenuItems() {
           </NeHeading>
         </div>
         <NeDropdown
-          v-if="canManageApplications()"
+          v-if="getKebabMenuItems().length"
           :items="getKebabMenuItems()"
           :align-to-right="true"
         />

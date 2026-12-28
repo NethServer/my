@@ -36,6 +36,51 @@ func NewLocalApplicationRepository() *LocalApplicationRepository {
 // the invariant itself; the hard delete relies on the FK cascade instead.
 const applicationOnLiveSystem = "EXISTS (SELECT 1 FROM systems s2 WHERE s2.id = a.system_id AND s2.deleted_at IS NULL)"
 
+// sharingSystems selects the systems whose manager chose to show their
+// applications to the organizations they are assigned to
+// (systems.share_applications).
+const sharingSystems = "ARRAY(SELECT shs.id FROM systems shs WHERE shs.share_applications AND shs.deleted_at IS NULL)"
+
+// ApplicationScope is what a non-global user may see: applications on a
+// system of their hierarchy, or assigned to an organization of it when the
+// system shares its applications. A nil scope means a global role and applies
+// no filter.
+type ApplicationScope struct {
+	SystemIDs []string
+	OrgIDs    []string
+}
+
+// NewApplicationScope drops empty ids, so that an empty organization_id
+// never matches.
+func NewApplicationScope(systemIDs, orgIDs []string) *ApplicationScope {
+	nonEmpty := func(ids []string) []string {
+		out := make([]string, 0, len(ids))
+		for _, id := range ids {
+			if id != "" {
+				out = append(out, id)
+			}
+		}
+		return out
+	}
+	return &ApplicationScope{SystemIDs: nonEmpty(systemIDs), OrgIDs: nonEmpty(orgIDs)}
+}
+
+// Empty reports a scope that can see nothing.
+func (sc *ApplicationScope) Empty() bool {
+	return sc != nil && len(sc.SystemIDs) == 0 && len(sc.OrgIDs) == 0
+}
+
+// clause returns the " AND (...)" filter on "applications a" and the args
+// with the scope appended.
+func (sc *ApplicationScope) clause(args []interface{}) (string, []interface{}) {
+	if sc == nil {
+		return "", args
+	}
+	args = append(args, pq.Array(sc.SystemIDs), pq.Array(sc.OrgIDs))
+	n := len(args)
+	return fmt.Sprintf(" AND (a.system_id = ANY($%d::text[]) OR (a.organization_id = ANY($%d::text[]) AND a.system_id = ANY(%s)))", n-1, n, sharingSystems), args
+}
+
 // certifiedApplication restricts a query on "applications a" to the certified,
 // user-facing applications the applications list shows.
 const certifiedApplication = "a.deleted_at IS NULL AND a.is_user_facing = TRUE AND (a.inventory_data->>'certification_level')::int IN (4, 5)"
@@ -273,29 +318,21 @@ func (r *LocalApplicationRepository) GetBySystemAndModuleID(systemID, moduleID s
 // List returns paginated list of applications with filters
 func (r *LocalApplicationRepository) List(
 	ctx context.Context,
-	allowedSystemIDs []string,
+	scope *ApplicationScope,
 	page, pageSize int,
 	search, sortBy, sortDirection string,
 	filterTypes, filterVersions, filterSystemIDs, filterOrgIDs, filterManagedByOrgIDs, filterStatuses []string,
 	certifications, userDomains []string,
 	userFacingOnly bool,
 ) ([]*models.Application, int, error) {
-	// nil = owner (no RBAC filter), empty = no access
-	if allowedSystemIDs != nil && len(allowedSystemIDs) == 0 {
+	if scope.Empty() {
 		return []*models.Application{}, 0, nil
 	}
 
 	offset := (page - 1) * pageSize
 
-	// Build WHERE clause: nil means owner (skip system filter), non-nil means RBAC filter
-	var whereClause string
-	var args []interface{}
-	if allowedSystemIDs != nil {
-		whereClause = "a.deleted_at IS NULL AND " + applicationOnLiveSystem + " AND a.system_id = ANY($1::text[])"
-		args = []interface{}{pq.Array(allowedSystemIDs)}
-	} else {
-		whereClause = "a.deleted_at IS NULL AND " + applicationOnLiveSystem
-	}
+	scopeClause, args := scope.clause(nil)
+	whereClause := "a.deleted_at IS NULL AND " + applicationOnLiveSystem + scopeClause
 
 	// User-facing filter
 	if userFacingOnly {
@@ -545,9 +582,8 @@ func (r *LocalApplicationRepository) List(
 }
 
 // GetTotals returns statistics for applications using a single CTE query
-func (r *LocalApplicationRepository) GetTotals(allowedSystemIDs []string, userFacingOnly bool) (*models.ApplicationTotals, error) {
-	// nil = owner (no filter), empty = no access
-	if allowedSystemIDs != nil && len(allowedSystemIDs) == 0 {
+func (r *LocalApplicationRepository) GetTotals(scope *ApplicationScope, userFacingOnly bool) (*models.ApplicationTotals, error) {
+	if scope.Empty() {
 		return &models.ApplicationTotals{
 			Total:      0,
 			Unassigned: 0,
@@ -565,12 +601,7 @@ func (r *LocalApplicationRepository) GetTotals(allowedSystemIDs []string, userFa
 
 	certLevelClause := " AND (inventory_data->>'certification_level')::int IN (4, 5)"
 
-	systemClause := ""
-	var args []interface{}
-	if allowedSystemIDs != nil {
-		systemClause = " AND system_id = ANY($1::text[])"
-		args = []interface{}{pq.Array(allowedSystemIDs)}
-	}
+	systemClause, args := scope.clause(nil)
 
 	query := fmt.Sprintf(`
 		WITH filtered AS (
@@ -612,26 +643,19 @@ func (r *LocalApplicationRepository) GetTotals(allowedSystemIDs []string, userFa
 }
 
 // GetTypeSummary returns applications grouped by instance_of with total count
-// allowedSystemIDs scopes the query to systems the user can access
+// scope limits the query to the applications the user may see (nil = global)
 // organizationIDs optionally filters by specific organization(s); if empty, no org filter is applied
 // page/pageSize control pagination of the by_type array (0 means no pagination)
 // sortBy/sortDirection control ordering of the by_type array
-func (r *LocalApplicationRepository) GetTypeSummary(allowedSystemIDs []string, organizationIDs []string, userFacingOnly bool, page, pageSize int, sortBy, sortDirection string) (*models.ApplicationTypeSummary, error) {
-	// nil = owner (no filter), empty = no access
-	if allowedSystemIDs != nil && len(allowedSystemIDs) == 0 {
+func (r *LocalApplicationRepository) GetTypeSummary(scope *ApplicationScope, organizationIDs []string, userFacingOnly bool, page, pageSize int, sortBy, sortDirection string) (*models.ApplicationTypeSummary, error) {
+	if scope.Empty() {
 		return &models.ApplicationTypeSummary{
 			Total:  0,
 			ByType: []models.ApplicationType{},
 		}, nil
 	}
 
-	var args []interface{}
-
-	systemClause := ""
-	if allowedSystemIDs != nil {
-		args = append(args, pq.Array(allowedSystemIDs))
-		systemClause = " AND system_id = ANY($1::text[])"
-	}
+	systemClause, args := scope.clause(nil)
 
 	userFacingClause := ""
 	if userFacingOnly {
@@ -720,12 +744,11 @@ func (r *LocalApplicationRepository) GetTypeSummary(allowedSystemIDs []string, o
 }
 
 // GetTrend returns trend data for applications over a specified period
-func (r *LocalApplicationRepository) GetTrend(allowedSystemIDs []string, period int) ([]struct {
+func (r *LocalApplicationRepository) GetTrend(scope *ApplicationScope, period int) ([]struct {
 	Date  string
 	Count int
 }, int, int, error) {
-	// nil = owner (no filter), empty = no access
-	if allowedSystemIDs != nil && len(allowedSystemIDs) == 0 {
+	if scope.Empty() {
 		return []struct {
 			Date  string
 			Count int
@@ -745,13 +768,7 @@ func (r *LocalApplicationRepository) GetTrend(allowedSystemIDs []string, period 
 		return nil, 0, 0, fmt.Errorf("invalid period: %d", period)
 	}
 
-	// Build system filter clause
-	systemClause := ""
-	var args []interface{}
-	if allowedSystemIDs != nil {
-		systemClause = "AND system_id = ANY($1::text[])"
-		args = []interface{}{pq.Array(allowedSystemIDs)}
-	}
+	systemClause, args := scope.clause(nil)
 
 	// Query to get cumulative count for each date in the period
 	query := fmt.Sprintf(`
@@ -815,9 +832,8 @@ func (r *LocalApplicationRepository) GetTrend(allowedSystemIDs []string, period 
 }
 
 // GetDistinctTypes returns distinct application types with is_user_facing from database
-func (r *LocalApplicationRepository) GetDistinctTypes(allowedSystemIDs []string, userFacingOnly bool, certifications []string) ([]models.ApplicationType, error) {
-	// nil = owner (no filter), empty = no access
-	if allowedSystemIDs != nil && len(allowedSystemIDs) == 0 {
+func (r *LocalApplicationRepository) GetDistinctTypes(scope *ApplicationScope, userFacingOnly bool, certifications []string) ([]models.ApplicationType, error) {
+	if scope.Empty() {
 		return []models.ApplicationType{}, nil
 	}
 
@@ -828,12 +844,7 @@ func (r *LocalApplicationRepository) GetDistinctTypes(allowedSystemIDs []string,
 
 	certLevelClause := applicationCertificationClause(certifications)
 
-	systemClause := ""
-	var args []interface{}
-	if allowedSystemIDs != nil {
-		systemClause = " AND system_id = ANY($1::text[])"
-		args = []interface{}{pq.Array(allowedSystemIDs)}
-	}
+	systemClause, args := scope.clause(nil)
 
 	query := fmt.Sprintf(`
 		SELECT instance_of,
@@ -874,9 +885,8 @@ type ApplicationVersionGroup struct {
 }
 
 // GetDistinctVersions returns distinct application versions grouped by instance_of
-func (r *LocalApplicationRepository) GetDistinctVersions(allowedSystemIDs []string, userFacingOnly bool, certifications []string) (map[string]ApplicationVersionGroup, error) {
-	// nil = owner (no filter), empty = no access
-	if allowedSystemIDs != nil && len(allowedSystemIDs) == 0 {
+func (r *LocalApplicationRepository) GetDistinctVersions(scope *ApplicationScope, userFacingOnly bool, certifications []string) (map[string]ApplicationVersionGroup, error) {
+	if scope.Empty() {
 		return map[string]ApplicationVersionGroup{}, nil
 	}
 
@@ -887,12 +897,7 @@ func (r *LocalApplicationRepository) GetDistinctVersions(allowedSystemIDs []stri
 
 	certLevelClause := applicationCertificationClause(certifications)
 
-	systemClause := ""
-	var args []interface{}
-	if allowedSystemIDs != nil {
-		systemClause = " AND system_id = ANY($1::text[])"
-		args = []interface{}{pq.Array(allowedSystemIDs)}
-	}
+	systemClause, args := scope.clause(nil)
 
 	query := fmt.Sprintf(`
 		SELECT instance_of,
@@ -1050,6 +1055,65 @@ func (r *LocalApplicationRepository) UnassignAllForSystem(systemID string) (int6
 	)
 	if err != nil {
 		return 0, fmt.Errorf("failed to unassign applications for system: %w", err)
+	}
+	return result.RowsAffected()
+}
+
+// leftBehindQuery matches the applications shared across the edge a transfer
+// cuts: those assigned to one of the moved organizations ($2) running on a
+// system of the organization losing them ($1) or of its subtree, and those
+// running on a system of a moved organization assigned to that side.
+const leftBehindQuery = `
+	WITH RECURSIVE lost(id) AS (
+		SELECT $1::text
+		UNION
+		SELECT o.logto_id FROM (
+			SELECT logto_id, custom_data->>'createdBy' AS parent FROM distributors
+			UNION ALL SELECT logto_id, custom_data->>'createdBy' FROM resellers
+			UNION ALL SELECT logto_id, custom_data->>'createdBy' FROM customers
+		) o JOIN lost ON o.parent = lost.id
+		WHERE NOT (o.logto_id = ANY($2::text[]))
+	)
+	SELECT a.id FROM applications a JOIN systems s ON s.id = a.system_id
+	WHERE a.deleted_at IS NULL
+	  AND a.organization_id = ANY($2::text[])
+	  AND s.organization_id IN (SELECT id FROM lost)
+	UNION
+	SELECT a.id FROM applications a JOIN systems s ON s.id = a.system_id
+	WHERE a.deleted_at IS NULL
+	  AND s.organization_id = ANY($2::text[])
+	  AND a.organization_id IN (SELECT id FROM lost)`
+
+// CountLeftBehind counts what UnassignLeftBehind would reset.
+func (r *LocalApplicationRepository) CountLeftBehind(lostOrgID string, movedOrgIDs []string) (int, error) {
+	if lostOrgID == "" || len(movedOrgIDs) == 0 {
+		return 0, nil
+	}
+	var n int
+	if err := r.db.QueryRow(`SELECT COUNT(*) FROM (`+leftBehindQuery+`) t`, lostOrgID, pq.Array(movedOrgIDs)).Scan(&n); err != nil {
+		return 0, fmt.Errorf("failed to count applications left behind: %w", err)
+	}
+	return n, nil
+}
+
+// UnassignLeftBehind clears the assignment of the applications a transfer
+// leaves shared with the organization that no longer manages the moved
+// organizations, in both directions: neither side keeps seeing the other's.
+func (r *LocalApplicationRepository) UnassignLeftBehind(lostOrgID string, movedOrgIDs []string) (int64, error) {
+	if lostOrgID == "" || len(movedOrgIDs) == 0 {
+		return 0, nil
+	}
+	result, err := r.db.Exec(
+		`UPDATE applications
+		 SET organization_id = NULL,
+		     organization_type = NULL,
+		     status = 'unassigned',
+		     updated_at = NOW()
+		 WHERE id IN (`+leftBehindQuery+`)`,
+		lostOrgID, pq.Array(movedOrgIDs),
+	)
+	if err != nil {
+		return 0, fmt.Errorf("failed to unassign applications left behind: %w", err)
 	}
 	return result.RowsAffected()
 }
