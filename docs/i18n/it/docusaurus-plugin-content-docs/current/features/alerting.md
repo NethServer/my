@@ -6,10 +6,6 @@ sidebar_position: 7
 
 Configura le notifiche di allarme e monitora i problemi attivi su tutte le tue organizzazioni e sistemi.
 
-:::info ALPHA
-L'interfaccia di alerting è attualmente in alpha. Alcune funzionalità e schermate potrebbero cambiare nelle versioni future.
-:::
-
 ## Panoramica
 
 La funzionalità di Alerting fornisce una vista centralizzata di tutti gli allarmi attivi dai tuoi sistemi gestiti e ti permette di configurare come vengono consegnate le notifiche. Si integra con Grafana Mimir Alertmanager per una gestione degli allarmi affidabile e multi-tenant.
