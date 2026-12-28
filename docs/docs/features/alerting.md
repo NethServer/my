@@ -6,10 +6,6 @@ sidebar_position: 7
 
 Configure alert notifications and monitor active issues across your organizations and systems.
 
-:::info ALPHA
-The alerting interface is currently in alpha. Some features and screens may change in future releases.
-:::
-
 ## Overview
 
 The Alerting feature provides a centralized view of all active alerts from your managed systems and allows you to configure how notifications are delivered. It integrates with Grafana Mimir Alertmanager for reliable, multi-tenant alert management.
